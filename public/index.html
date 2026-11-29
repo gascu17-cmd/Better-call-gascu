@@ -96,6 +96,14 @@ nav .links a:hover{color:var(--pink)}
 .ticket .head{display:flex;align-items:center;gap:12px;padding:16px 22px;background:var(--pink)}
 .ticket .head img{width:46px;height:46px;border-radius:50%;border:2px solid #fff}
 .ticket .body{padding:20px 22px}
+.calbox{margin-top:16px;padding:20px 18px;border-radius:20px;background:linear-gradient(135deg,#ff2d8a,#b3125d);color:#fff;text-align:center;box-shadow:0 0 30px rgba(255,45,138,.5)}
+.calt{font-size:34px;margin:0 0 6px}
+.calp{margin:0 0 16px;font-size:16px;color:#ffe3ef}
+.calp b{color:#fff}
+.btn.calbtn{width:100%;min-height:58px;font-size:19px;background:#fff;color:#c2105f;border-color:#fff;animation:calpulse 1.6s ease-in-out infinite}
+@keyframes calpulse{50%{transform:scale(1.04);box-shadow:0 0 0 8px rgba(255,255,255,.25)}}
+.calalt{display:inline-block;margin-top:12px;color:#fff;font-size:14px}
+@media(prefers-reduced-motion:reduce){.btn.calbtn{animation:none}}
 .ticket dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 16px}
 .ticket dt{color:var(--mut);font-size:14px}
 .ticket dd{margin:0;font-weight:700;text-align:right}
@@ -190,9 +198,11 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
       <label for="phone">Telefon</label><input id="phone" type="tel" autocomplete="tel" required maxlength="20" inputmode="tel">
       <button class="btn" id="confirm" style="width:100%;margin-top:16px" disabled>Confirmă programarea</button>
       <div class="msg" id="msg" role="status"></div>
-      <div id="calBox" hidden style="margin-top:12px">
-       <p class="note" style="margin:0 0 8px">Pune programarea în calendar și telefonul îți amintește singur, cu o zi și cu o oră înainte.</p>
-       <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn small" id="calIcs" href="#">📅 Adaugă în calendar</a><a class="btn ghost small" id="calG" href="#" target="_blank" rel="noopener">Google Calendar</a></div>
+      <div id="calBox" class="calbox" hidden>
+       <p class="disp calt">🔔 Nu uita!</p>
+       <p class="calp">Apasă butonul de mai jos și telefonul îți amintește singur <b>cu o oră înainte</b> de programare.</p>
+       <a class="btn calbtn" id="calMain" href="#">📅 Vreau memento</a>
+       <a class="calalt" id="calAlt" href="#"></a>
       </div>
      </form>
     </div>
@@ -266,7 +276,12 @@ function icsUrl(b){return "/api/ics?id="+encodeURIComponent(b.id)+"&code="+encod
 function gcalUrl(b){const f=(day,m)=>day.replace(/-/g,"")+"T"+pad(m/60|0)+pad(m%60)+"00";
  const q=new URLSearchParams({action:"TEMPLATE",text:"💈 "+b.service+" · Better Call Gașcu",dates:f(b.day,b.start)+"/"+f(b.day,b.end),ctz:"Europe/Bucharest",details:"Dacă nu poți ajunge, sună la "+st.cfg.phone+".",location:st.cfg.address||""});
  return "https://calendar.google.com/calendar/render?"+q}
-function showCal(b){$("calIcs").href=icsUrl(b);$("calG").href=gcalUrl(b);$("calBox").hidden=false}
+const isAndroid=/Android/i.test(navigator.userAgent);
+function showCal(b){
+ const main=$("calMain"),alt=$("calAlt");
+ if(isAndroid){main.href=gcalUrl(b);main.target="_blank";main.rel="noopener";alt.href=icsUrl(b);alt.removeAttribute("target");alt.textContent="Alt calendar? Apasă aici"}
+ else{main.href=icsUrl(b);main.removeAttribute("target");alt.href=gcalUrl(b);alt.target="_blank";alt.rel="noopener";alt.textContent="Folosești Google Calendar? Apasă aici"}
+ $("calBox").hidden=false;setTimeout(()=>$("calBox").scrollIntoView({behavior:"smooth",block:"center"}),150)}
 function renderContact(){document.querySelectorAll("[data-phone]").forEach(e=>e.textContent=st.cfg.phone);document.querySelectorAll("a[data-tel]").forEach(a=>a.href="tel:"+st.cfg.phone.replace(/[^\d+]/g,""));
  const H=st.cfg.hours,open=[1,2,3,4,5,6,0].filter(i=>H[i]);let line="Vezi programul mai jos";
  if(open.length){const same=open.every(i=>H[i][0]===H[open[0]][0]&&H[i][1]===H[open[0]][1]);const order=[1,2,3,4,5,6,0];const contiguous=order.indexOf(open[open.length-1])-order.indexOf(open[0])===open.length-1;
