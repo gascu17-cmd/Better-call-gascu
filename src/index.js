@@ -246,6 +246,38 @@ async function cancelByClient(req, env, ctx) {
   return json({ ok: true });
 }
 
+// ---- calendar (.ics) pentru clienți ----
+function roToUtc(day, minutes) {
+  const [y, mo, d] = day.split("-").map(Number);
+  const guess = Date.UTC(y, mo - 1, d, Math.floor(minutes / 60), minutes % 60);
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
+    .formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+  const shown = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute);
+  return new Date(guess - (shown - guess));
+}
+const icsDate = (dt) => dt.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const icsText = (s) => String(s).replace(/\\/g, "\\\\").replace(/[,;]/g, (m) => "\\" + m).replace(/\n/g, "\\n");
+async function ics(req, env, url) {
+  const row = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(url.searchParams.get("id") || "").first();
+  if (!row || !(await safeEqual(url.searchParams.get("code") || "", row.code))) return new Response("Programarea nu a fost găsită.", { status: 404 });
+  const cfg = await getConfig(env.DB);
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Better Call Gascu//Programari//RO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", `UID:${row.id}@bettercallgascu`, `DTSTAMP:${icsDate(new Date())}`,
+    `DTSTART:${icsDate(roToUtc(row.day, row.start))}`, `DTEND:${icsDate(roToUtc(row.day, row.end))}`,
+    `SUMMARY:${icsText("💈 " + row.service_name + " · Better Call Gașcu")}`,
+    `DESCRIPTION:${icsText(`${row.service_name} (${row.price} lei). Dacă nu poți ajunge, sună la ${cfg.phone}.`)}`,
+    ...(cfg.address ? [`LOCATION:${icsText(cfg.address)}`] : []),
+    row.status === "ok" ? "STATUS:CONFIRMED" : "STATUS:CANCELLED",
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Programare la Better Call Gașcu", "TRIGGER:-PT2H", "END:VALARM",
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Mâine ai programare la Better Call Gașcu", "TRIGGER:-P1D", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR",
+  ];
+  return new Response(lines.join("\r\n") + "\r\n", {
+    headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": 'inline; filename="programare-gascu.ics"', "cache-control": "no-store" },
+  });
+}
+
 async function clientStatus(req, env) {
   const b = await body(req);
   const list = Array.isArray(b.items) ? b.items.slice(0, 20) : [];
@@ -399,6 +431,7 @@ export default {
       if (url.pathname === "/api/book" && req.method === "POST") return await book(req, env, ctx);
       if (url.pathname === "/api/cancel" && req.method === "POST") return await cancelByClient(req, env, ctx);
       if (url.pathname === "/api/mine" && req.method === "POST") return await clientStatus(req, env);
+      if (url.pathname === "/api/ics" && req.method === "GET") return await ics(req, env, url);
       if (url.pathname === "/api/setup" && req.method === "GET") return json({ needed: await setupNeeded(env) });
       if (url.pathname === "/api/setup" && req.method === "POST") {
         if (!(await setupNeeded(env))) return err("Parola e deja setată.", 409);

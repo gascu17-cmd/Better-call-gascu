@@ -190,6 +190,10 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
       <label for="phone">Telefon</label><input id="phone" type="tel" autocomplete="tel" required maxlength="20" inputmode="tel">
       <button class="btn" id="confirm" style="width:100%;margin-top:16px" disabled>Confirmă programarea</button>
       <div class="msg" id="msg" role="status"></div>
+      <div id="calBox" hidden style="margin-top:12px">
+       <p class="note" style="margin:0 0 8px">Pune programarea în calendar și telefonul îți amintește singur, cu o zi și cu 2 ore înainte.</p>
+       <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn small" id="calIcs" href="#">📅 Adaugă în calendar</a><a class="btn ghost small" id="calG" href="#" target="_blank" rel="noopener">Google Calendar</a></div>
+      </div>
      </form>
     </div>
    </div>
@@ -257,7 +261,12 @@ function renderHours(){const today=wd(st.now.day),H=st.cfg.hours;$("hours").inne
 function renderNext(){const m=Math.min(...st.cfg.services.map(s=>s.m));for(const v of days()){for(const t of slotsFor(v,m)){if(free(v,t,m)){$("nextFree").textContent=(v===st.now.day?"azi":pretty(v))+", "+t;return}}}$("nextFree").textContent="sună-mă"}
 function renderMine(){const items=mine.filter(b=>b.status==="ok"&&b.day>=st.now.day).sort((a,b)=>(a.day+hm(a.start)).localeCompare(b.day+hm(b.start)));
  $("mineBox").hidden=!items.length;
- $("mine").innerHTML=items.map(b=>`<li><span>${esc(pretty(b.day))}, ${esc(hm(b.start))}<small>${esc(b.service)}</small></span><button class="btn ghost small" data-cancel="${esc(b.id)}">Anulează</button></li>`).join("")}
+ $("mine").innerHTML=items.map(b=>`<li><span>${esc(pretty(b.day))}, ${esc(hm(b.start))}<small>${esc(b.service)}</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn ghost small" href="${esc(icsUrl(b))}" title="Adaugă în calendar">📅</a><button class="btn ghost small" data-cancel="${esc(b.id)}">Anulează</button></span></li>`).join("")}
+function icsUrl(b){return "/api/ics?id="+encodeURIComponent(b.id)+"&code="+encodeURIComponent(b.code||"")}
+function gcalUrl(b){const f=(day,m)=>day.replace(/-/g,"")+"T"+pad(m/60|0)+pad(m%60)+"00";
+ const q=new URLSearchParams({action:"TEMPLATE",text:"💈 "+b.service+" · Better Call Gașcu",dates:f(b.day,b.start)+"/"+f(b.day,b.end),ctz:"Europe/Bucharest",details:"Dacă nu poți ajunge, sună la "+st.cfg.phone+".",location:st.cfg.address||""});
+ return "https://calendar.google.com/calendar/render?"+q}
+function showCal(b){$("calIcs").href=icsUrl(b);$("calG").href=gcalUrl(b);$("calBox").hidden=false}
 function renderContact(){document.querySelectorAll("[data-phone]").forEach(e=>e.textContent=st.cfg.phone);document.querySelectorAll("a[data-tel]").forEach(a=>a.href="tel:"+st.cfg.phone.replace(/[^\d+]/g,""));
  const H=st.cfg.hours,open=[1,2,3,4,5,6,0].filter(i=>H[i]);let line="Vezi programul mai jos";
  if(open.length){const same=open.every(i=>H[i][0]===H[open[0]][0]&&H[i][1]===H[open[0]][1]);const order=[1,2,3,4,5,6,0];const contiguous=order.indexOf(open[open.length-1])-order.indexOf(open[0])===open.length-1;
@@ -280,7 +289,7 @@ $("form").onsubmit=async ev=>{ev.preventDefault();
  try{const r=await api("/api/book",{svc:st.svc,day:st.day,time:st.time,name,phone});
   mine.push({id:r.id,code:r.code,day:r.day,start:r.start,end:r.end,service:r.service,status:"ok"});store.set(mine.map(({id,code})=>({id,code})));
   try{localStorage.setItem("bcg_me",JSON.stringify({name,phone}))}catch(e){}
-  say(`Gata! Te aștept ${pretty(r.day).toLowerCase()}, la ${hm(r.start)}.`,"ok");st.time=null;await refresh();
+  say(`Gata! Te aștept ${pretty(r.day).toLowerCase()}, la ${hm(r.start)}.`,"ok");showCal(mine[mine.length-1]);st.time=null;await refresh();
  }catch(e){say(e.message,"err");await refresh()}};
 
 $("mine").onclick=async e=>{const b=e.target.closest("[data-cancel]");if(!b)return;const it=mine.find(x=>x.id===b.dataset.cancel);if(!it)return;

@@ -53,6 +53,8 @@ a{color:inherit}
 .item .t{font:22px Anton,sans-serif;white-space:nowrap}
 .item .who{font-weight:700}
 .item .meta{color:var(--mut);font-size:14px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btn.wa{background:#1fa855;border-color:#1fa855}
 .item .meta a{color:var(--pink2);font-weight:600;white-space:nowrap}
 .empty{color:var(--mut);padding:18px 4px}
 label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
@@ -68,7 +70,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-col
 .login{max-width:380px;margin:12vh auto 0}
 ol li{margin-bottom:8px}
 code{background:var(--card);padding:2px 6px;border-radius:6px}
-@media(max-width:640px){.svc{grid-template-columns:1fr 1fr}.svc .desc{grid-column:1/-1;order:5}.hrs{grid-template-columns:1fr auto;}.hrs input[type=number]{grid-column:span 1}.item{grid-template-columns:1fr auto}.item .t{grid-column:1/-1}}
+@media(max-width:640px){.svc{grid-template-columns:1fr 1fr}.svc .desc{grid-column:1/-1;order:5}.hrs{grid-template-columns:1fr auto;}.hrs input[type=number]{grid-column:span 1}.item{grid-template-columns:1fr auto}.item .t{grid-column:1/-1}.item .acts{grid-column:1/-1;justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -287,9 +289,19 @@ function renderAgenda(){
  const rows=[...day.map(b=>({k:"b",s:b.start,b})),...bl.map(b=>({k:"x",s:b.start,b}))].sort((a,c)=>a.s-c.s);
  $("list").innerHTML=rows.length?rows.map(({k,b})=>k==="x"
   ?`<li class="item block"><span class="t">${hm(b.start)}–${hm(b.end)}</span><span><span class="who">Blocat</span><span class="meta"> ${esc(b.note||"")}</span></span><button class="btn ghost small" data-unblock="${esc(b.id)}">Deblochează</button></li>`
-  :`<li class="item ${b.status!=="ok"?"cancelled":""} ${st.fresh&&st.fresh.has(b.id)?"new":""}"><span class="t">${hm(b.start)}–${hm(b.end)}</span><span><span class="who">${esc(b.name)}</span><br><span class="meta">${esc(b.service_name)} · ${esc(b.price)} lei · <a href="tel:${esc(String(b.phone).replace(/[^\d+]/g,""))}">${esc(b.phone)}</a>${b.status!=="ok"?" · anulată":""}</span></span>${b.status==="ok"?`<button class="btn danger small" data-cancel="${esc(b.id)}">Anulează</button>`:"<span></span>"}</li>`).join("")
+  :`<li class="item ${b.status!=="ok"?"cancelled":""} ${st.fresh&&st.fresh.has(b.id)?"new":""}"><span class="t">${hm(b.start)}–${hm(b.end)}</span><span><span class="who">${esc(b.name)}</span><br><span class="meta">${esc(b.service_name)} · ${esc(b.price)} lei · <a href="tel:${esc(String(b.phone).replace(/[^\d+]/g,""))}">${esc(b.phone)}</a>${b.status!=="ok"?" · anulată":""}</span></span>${b.status==="ok"?`<span class="acts">${remindBtns(b)}<button class="btn danger small" data-cancel="${esc(b.id)}">Anulează</button></span>`:"<span></span>"}</li>`).join("")
   :`<li class="empty">${st.cfg&&!st.cfg.hours[wd(st.day)]?"Zi liberă.":"Nicio programare în această zi."}</li>`;
 }
+// ---------- memento pe WhatsApp / SMS ----------
+const isIOSdev=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function intlPhone(p){let d=String(p).replace(/[^\d+]/g,"");if(d.startsWith("+"))return d.slice(1);if(d.startsWith("00"))return d.slice(2);if(d.startsWith("0"))return "40"+d.slice(1);if(d.length===9&&d.startsWith("7"))return "40"+d;return d}
+function whenText(day){if(day===st.now.day)return "de azi";if(day===addDays(st.now.day,1))return "de mâine";const d=new Date(day+"T12:00:00Z");return "de "+DN[d.getUTCDay()].toLowerCase()+", "+d.getUTCDate()+" "+MN[d.getUTCMonth()]}
+function reminderText(b){const first=String(b.name).trim().split(/\s+/)[0];const addr=st.cfg&&st.cfg.address?` (${st.cfg.address})`:"";
+ return `Salut, ${first}! Îți amintesc de programarea ${whenText(b.day)}, la ${hm(b.start)} (${b.service_name}), la Better Call Gașcu${addr}. Te aștept! 💈\nDacă nu poți ajunge, te rog să-mi spui din timp.`}
+let reminded={};try{reminded=JSON.parse(localStorage.getItem("bcg_reminded")||"{}")}catch(e){}
+function remindBtns(b){const num=intlPhone(b.phone);if(num.replace(/\D/g,"").length<9)return "";const t=encodeURIComponent(reminderText(b));const done=reminded[b.id]?" ✓":"";
+ return `<a class="btn small wa" data-remind="${esc(b.id)}" href="https://wa.me/${esc(num)}?text=${t}" target="_blank" rel="noopener" title="Trimite memento pe WhatsApp">WhatsApp${done}</a><a class="btn ghost small" data-remind="${esc(b.id)}" href="sms:+${esc(num)}${isIOSdev?"&":"?"}body=${t}" title="Trimite memento prin SMS">SMS</a>`}
+$("list").addEventListener("click",e=>{const r=e.target.closest("[data-remind]");if(!r)return;reminded[r.dataset.remind]=Date.now();try{localStorage.setItem("bcg_reminded",JSON.stringify(reminded))}catch(err){}setTimeout(renderAgenda,500)});
 $("days").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;st.day=b.dataset.d;renderAgenda()};
 $("list").onclick=async e=>{const c=e.target.closest("[data-cancel]"),u=e.target.closest("[data-unblock]");
  if(c){const b=st.bookings.find(x=>x.id===c.dataset.cancel);if(c.dataset.sure!=="1"){c.dataset.sure="1";c.textContent="Sigur? Apasă iar";setTimeout(()=>{c.dataset.sure="";c.textContent="Anulează"},4000);return}
