@@ -269,7 +269,7 @@ async function ics(req, env, url) {
     `DESCRIPTION:${icsText(`${row.service_name} (${row.price} lei). Dacă nu poți ajunge, sună la ${cfg.phone}.`)}`,
     ...(cfg.address ? [`LOCATION:${icsText(cfg.address)}`] : []),
     row.status === "ok" ? "STATUS:CONFIRMED" : "STATUS:CANCELLED",
-    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Programare la Better Call Gașcu", "TRIGGER:-PT2H", "END:VALARM",
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Peste o oră ai programare la Better Call Gașcu", "TRIGGER:-PT1H", "END:VALARM",
     "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Mâine ai programare la Better Call Gașcu", "TRIGGER:-P1D", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",
   ];
