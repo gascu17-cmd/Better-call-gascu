@@ -1,0 +1,26 @@
+{
+  "name": "better-call-gascu",
+  "version": "1.0.0",
+  "description": "Site și programări online pentru frizeria Better Call Gașcu",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.1"
+  },
+  "private": true,
+  "cloudflare": {
+    "bindings": {
+      "ADMIN_PASSWORD": {
+        "description": "Parola cu care intri în pagina de administrare (/admin.html). Alege una lungă, doar a ta."
+      },
+      "TELEGRAM_BOT_TOKEN": {
+        "description": "Cheia botului de Telegram primită de la @BotFather. Poți s-o adaugi și mai târziu."
+      },
+      "DB": {
+        "description": "Baza de date cu programările. Se creează automat."
+      }
+    }
+  }
+}

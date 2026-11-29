@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Admin · Better Call Gașcu</title>
+<link rel="icon" href="/logo.jpg">
+<meta name="theme-color" content="#12060c">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#12060c;--bg2:#1c0a14;--card:#241019;--ink:#fff3f8;--mut:#d6a9bf;--pink:#ff2d8a;--pink2:#ff8cc0;--gold:#f2c94c;--line:#3d1a2b;--ok:#7ff0a8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:16px max(4vw,16px,env(safe-area-inset-right,0px)) 60px max(4vw,16px,env(safe-area-inset-left,0px))}
+h1,h2,.disp{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;margin:0;line-height:1.05}
+h2{font-size:30px;margin:8px 0 14px}
+a{color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:env(safe-area-inset-top,0px)}
+.brand{display:flex;align-items:center;gap:10px;font:22px Anton,sans-serif;text-transform:uppercase;text-decoration:none}
+.brand img{width:42px;height:42px;border-radius:50%;box-shadow:0 0 0 2px var(--pink),0 0 12px var(--pink)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;font:600 15px "Work Sans";cursor:pointer;min-height:44px}
+.tabs button[aria-pressed=true]{background:var(--pink);border-color:var(--pink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--pink);background:var(--pink);color:#fff;font:700 15px "Work Sans";cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px}
+.btn.danger{border-color:#ff5d6c;background:transparent;color:#ff8f99}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:clamp(14px,2.4vw,22px);margin-bottom:16px}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+.days button{flex:0 0 auto;width:64px;min-height:78px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:500 13px "Work Sans";display:grid;place-items:center;padding:6px 0;position:relative}
+.days button b{font:22px Anton,sans-serif}
+.days button[aria-pressed=true]{background:var(--pink);border-color:var(--pink)}
+.days button.closed{opacity:.45}
+.days .cnt{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--gold);color:#12060c;font:700 12px "Work Sans";display:grid;place-items:center;padding:0 5px}
+.sum{display:flex;gap:10px 28px;flex-wrap:wrap;margin:14px 0 4px}
+.sum div{font-size:13px;color:var(--mut)}
+.sum b{display:block;font:30px Anton,sans-serif;color:var(--ink)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:4px 16px;align-items:center;background:var(--card);border-radius:16px;padding:14px 16px;border-left:4px solid var(--pink)}
+.item.cancelled{opacity:.5;border-left-color:var(--line)}
+.item.block{border-left-color:var(--gold)}
+.item.new{animation:flash 1.4s ease-in-out 3}
+@keyframes flash{50%{box-shadow:0 0 0 3px var(--gold)}}
+.item .t{font:22px Anton,sans-serif;white-space:nowrap}
+.item .who{font-weight:700}
+.item .meta{color:var(--mut);font-size:14px}
+.item .meta a{color:var(--pink2);font-weight:600;white-space:nowrap}
+.empty{color:var(--mut);padding:18px 4px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;font:16px "Work Sans";padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-color:transparent}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end}
+.svc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 90px 90px auto;gap:8px;align-items:center;margin-bottom:8px}
+.hrs{display:grid;grid-template-columns:120px auto 100px 100px;gap:8px;align-items:center;margin-bottom:6px}
+.note{font-size:13px;color:var(--mut)}
+.msg{min-height:1.4em;margin-top:10px;font-weight:600}
+.msg.ok{color:var(--ok)}.msg.err{color:#ff8f99}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:#12060c;font-weight:700;padding:14px 20px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:10;max-width:calc(100% - 32px)}
+.login{max-width:380px;margin:12vh auto 0}
+ol li{margin-bottom:8px}
+code{background:var(--card);padding:2px 6px;border-radius:6px}
+@media(max-width:640px){.svc{grid-template-columns:1fr 1fr}.svc .desc{grid-column:1/-1;order:5}.hrs{grid-template-columns:1fr auto;}.hrs input[type=number]{grid-column:span 1}.item{grid-template-columns:1fr auto}.item .t{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="loginView" class="login" hidden>
+ <div class="brand" style="justify-content:center;margin-bottom:22px"><img src="/logo.jpg" alt="">Better Call Gașcu</div>
+ <div class="panel">
+  <h2>Intră în admin</h2>
+  <form id="loginForm">
+   <label for="pw">Parola</label><input id="pw" type="password" autocomplete="current-password" required>
+   <button class="btn" style="width:100%;margin-top:14px">Intră</button>
+   <div class="msg" id="loginMsg" role="status"></div>
+  </form>
+ </div>
+</div>
+
+<div id="app" hidden>
+ <div class="top">
+  <a class="brand" href="/" title="Vezi site-ul"><img src="/logo.jpg" alt="">Agenda Gașcu</a>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small" id="notifBtn" hidden>Pornește alertele în browser</button><button class="btn ghost small" id="logout">Ieși</button></div>
+ </div>
+
+ <div class="tabs" role="tablist">
+  <button data-tab="agenda" aria-pressed="true">Agenda</button>
+  <button data-tab="add" aria-pressed="false">Adaugă programare</button>
+  <button data-tab="block" aria-pressed="false">Blochează ore</button>
+  <button data-tab="settings" aria-pressed="false">Prețuri și program</button>
+  <button data-tab="telegram" aria-pressed="false">Notificări Telegram</button>
+ </div>
+
+ <section data-view="agenda">
+  <div class="days" id="days"></div>
+  <div class="sum">
+   <div><b id="sCount">0</b>programări</div>
+   <div><b id="sMoney">0 lei</b>încasări estimate</div>
+   <div><b id="sNext">—</b>următorul client</div>
+  </div>
+  <h2 id="dayTitle" style="margin-top:18px"></h2>
+  <ul class="list" id="list"></ul>
+  <p class="note" style="margin-top:14px" id="refreshNote">Se actualizează singur la fiecare 20 de secunde.</p>
+ </section>
+
+ <section data-view="add" hidden>
+  <div class="panel">
+   <h2>Programare de la telefon</h2>
+   <p class="note" style="margin-top:0">Pentru clienții care te sună. Nu primești notificare pentru ele, le adaugi tu.</p>
+   <form id="addForm">
+    <div class="row">
+     <div><label for="aSvc">Serviciu</label><select id="aSvc"></select></div>
+     <div><label for="aDay">Ziua</label><input id="aDay" type="date" required></div>
+     <div><label for="aTime">Ora</label><input id="aTime" type="time" step="600" required></div>
+    </div>
+    <div class="row">
+     <div><label for="aName">Nume</label><input id="aName" required maxlength="60"></div>
+     <div><label for="aPhone">Telefon</label><input id="aPhone" type="tel" maxlength="20"></div>
+    </div>
+    <button class="btn" style="margin-top:14px">Adaugă</button>
+    <div class="msg" id="addMsg" role="status"></div>
+   </form>
+  </div>
+ </section>
+
+ <section data-view="block" hidden>
+  <div class="panel">
+   <h2>Blochează ore sau zile</h2>
+   <p class="note" style="margin-top:0">Pauză, concediu, treabă personală. Orele blocate apar ocupate pe site.</p>
+   <form id="blockForm">
+    <div class="row">
+     <div><label for="bDay">Ziua</label><input id="bDay" type="date" required></div>
+     <div><label for="bFrom">De la</label><input id="bFrom" type="time" step="600"></div>
+     <div><label for="bTo">Până la</label><input id="bTo" type="time" step="600"></div>
+    </div>
+    <label for="bNote">Notă (doar pentru tine)</label><input id="bNote" maxlength="80" placeholder="ex. pauză de masă">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn">Blochează intervalul</button><button class="btn ghost" type="button" id="blockDay">Blochează toată ziua</button></div>
+    <div class="msg" id="blockMsg" role="status"></div>
+   </form>
+  </div>
+  <h2>Blocări viitoare</h2>
+  <ul class="list" id="blockList"></ul>
+ </section>
+
+ <section data-view="settings" hidden>
+  <form id="cfgForm">
+   <div class="panel">
+    <h2>Servicii și prețuri</h2>
+    <div id="svcRows"></div>
+    <button class="btn ghost small" type="button" id="addSvc">+ Serviciu nou</button>
+    <p class="note">Durata se rotunjește la 10 minute.</p>
+   </div>
+   <div class="panel">
+    <h2>Program</h2>
+    <div id="hrsRows"></div>
+   </div>
+   <div class="panel">
+    <h2>Contact</h2>
+    <div class="row">
+     <div><label for="cPhone">Telefon</label><input id="cPhone" maxlength="30"></div>
+     <div><label for="cAddr">Adresa</label><input id="cAddr" maxlength="120" placeholder="Strada, numărul, orașul"></div>
+    </div>
+   </div>
+   <button class="btn">Salvează</button>
+   <div class="msg" id="cfgMsg" role="status"></div>
+  </form>
+ </section>
+
+ <section data-view="telegram" hidden>
+  <div class="panel">
+   <h2>Notificări pe telefon</h2>
+   <p id="tgState" style="font-weight:700"></p>
+   <ol>
+    <li>În Telegram, deschide <b>@BotFather</b>, scrie <code>/newbot</code>, alege un nume (ex. <i>Gascu Programari</i>) și un username care se termină în <i>bot</i>.</li>
+    <li>BotFather îți dă o cheie (token). Pune-o în Cloudflare, la <b>TELEGRAM_BOT_TOKEN</b> (vezi ghidul).</li>
+    <li>Deschide botul tău nou în Telegram și apasă <b>Start</b>.</li>
+    <li>Apasă butonul de mai jos.</li>
+   </ol>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="tgConnect">Conectează Telegram</button><button class="btn ghost" id="tgTest">Trimite un test</button></div>
+   <div class="msg" id="tgMsg" role="status"></div>
+  </div>
+ </section>
+</div>
+</div>
+
+<script>
+(()=>{
+const DN=["Duminică","Luni","Marți","Miercuri","Joi","Vineri","Sâmbătă"];
+const MN=["ian","feb","mar","apr","mai","iun","iul","aug","sep","oct","nov","dec"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const hm=m=>pad(m/60|0)+":"+pad(m%60);
+const mins=t=>{const [h,m]=String(t).split(":").map(Number);return h*60+m};
+const addDays=(day,n)=>{const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const wd=day=>new Date(day+"T12:00:00Z").getUTCDay();
+const pretty=s=>{const d=new Date(s+"T12:00:00Z");return DN[d.getUTCDay()]+", "+d.getUTCDate()+" "+MN[d.getUTCMonth()]};
+const say=(id,t,c)=>{const m=$(id);m.textContent=t;m.className="msg "+(c||"")};
+let pw="";try{pw=localStorage.getItem("bcg_pw")||""}catch(e){}
+const st={cfg:null,now:null,day:null,bookings:[],blocks:[],seen:null};
+
+async function api(path,data){const r=await fetch("/api/admin/"+path,{method:data?"POST":"GET",headers:{"authorization":"Bearer "+pw,"content-type":"application/json"},body:data?JSON.stringify(data):undefined,cache:"no-store"});
+ const j=await r.json().catch(()=>({}));if(r.status===401){showLogin("Parola nu mai e bună. Intră din nou.");throw new Error("401")}if(!r.ok)throw new Error(j.error||"Eroare.");return j}
+
+function showLogin(m){$("app").hidden=true;$("loginView").hidden=false;if(m)say("loginMsg",m,"err")}
+$("loginForm").onsubmit=async e=>{e.preventDefault();pw=$("pw").value;
+ try{await api("login");try{localStorage.setItem("bcg_pw",pw)}catch(e){}start()}catch(err){if(err.message!=="401")say("loginMsg",err.message,"err");else say("loginMsg","Parolă greșită.","err")}};
+$("logout").onclick=()=>{try{localStorage.removeItem("bcg_pw")}catch(e){}pw="";location.reload()};
+
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;
+ document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+ document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab);
+ if(b.dataset.tab==="telegram")loadTg();if(b.dataset.tab==="settings")renderCfg()};
+
+// ---------- agenda ----------
+const roDay=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const range=()=>{const d=st.now?st.now.day:roDay();return[d,addDays(d,30)]};
+async function load(first){
+ const [from,to]=range();const r=await api(`bookings?from=${addDays(from,-7)}&to=${to}`);
+ st.now=r.now;
+ const ok=r.bookings.filter(b=>b.status==="ok");
+ if(st.seen){const fresh=ok.filter(b=>!st.seen.has(b.id));if(fresh.length)alertNew(fresh)}
+ st.seen=new Set(r.bookings.map(b=>b.id));
+ st.bookings=r.bookings;st.blocks=r.blocks;
+ if(first)st.day=st.now.day;
+ renderAgenda();renderBlocks();
+ $("refreshNote").textContent="Actualizat la "+hm(st.now.min)+". Se actualizează singur la fiecare 20 de secunde.";
+}
+function renderAgenda(){
+ const ds=[];for(let i=-1;i<=21;i++)ds.push(addDays(st.now.day,i));
+ $("days").innerHTML=ds.map(v=>{const d=new Date(v+"T12:00:00Z"),n=st.bookings.filter(b=>b.day===v&&b.status==="ok").length,open=st.cfg&&st.cfg.hours[wd(v)];
+  return `<button type="button" data-d="${v}" aria-pressed="${v===st.day}" class="${open?"":"closed"}">${v===st.now.day?"Azi":DN[d.getUTCDay()].slice(0,2)}<b>${d.getUTCDate()}</b>${MN[d.getUTCMonth()]}${n?`<span class="cnt">${n}</span>`:""}</button>`}).join("");
+ const day=st.bookings.filter(b=>b.day===st.day);const ok=day.filter(b=>b.status==="ok");
+ const bl=st.blocks.filter(b=>b.day===st.day);
+ $("dayTitle").textContent=pretty(st.day);
+ $("sCount").textContent=ok.length;$("sMoney").textContent=ok.reduce((a,b)=>a+b.price,0)+" lei";
+ const nx=ok.find(b=>st.day>st.now.day||b.end>st.now.min);$("sNext").textContent=nx&&st.day>=st.now.day?hm(nx.start)+" "+nx.name.split(" ")[0]:"—";
+ const rows=[...day.map(b=>({k:"b",s:b.start,b})),...bl.map(b=>({k:"x",s:b.start,b}))].sort((a,c)=>a.s-c.s);
+ $("list").innerHTML=rows.length?rows.map(({k,b})=>k==="x"
+  ?`<li class="item block"><span class="t">${hm(b.start)}–${hm(b.end)}</span><span><span class="who">Blocat</span><span class="meta"> ${esc(b.note||"")}</span></span><button class="btn ghost small" data-unblock="${esc(b.id)}">Deblochează</button></li>`
+  :`<li class="item ${b.status!=="ok"?"cancelled":""} ${st.fresh&&st.fresh.has(b.id)?"new":""}"><span class="t">${hm(b.start)}–${hm(b.end)}</span><span><span class="who">${esc(b.name)}</span><br><span class="meta">${esc(b.service_name)} · ${esc(b.price)} lei · <a href="tel:${esc(String(b.phone).replace(/[^\d+]/g,""))}">${esc(b.phone)}</a>${b.status!=="ok"?" · anulată":""}</span></span>${b.status==="ok"?`<button class="btn danger small" data-cancel="${esc(b.id)}">Anulează</button>`:"<span></span>"}</li>`).join("")
+  :`<li class="empty">${st.cfg&&!st.cfg.hours[wd(st.day)]?"Zi liberă.":"Nicio programare în această zi."}</li>`;
+}
+$("days").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;st.day=b.dataset.d;renderAgenda()};
+$("list").onclick=async e=>{const c=e.target.closest("[data-cancel]"),u=e.target.closest("[data-unblock]");
+ if(c){const b=st.bookings.find(x=>x.id===c.dataset.cancel);if(c.dataset.sure!=="1"){c.dataset.sure="1";c.textContent="Sigur? Apasă iar";setTimeout(()=>{c.dataset.sure="";c.textContent="Anulează"},4000);return}
+  c.disabled=true;try{await api("cancel",{id:b.id});await load()}catch(err){c.disabled=false}}
+ if(u){u.disabled=true;try{await api("unblock",{id:u.dataset.unblock});await load()}catch(err){u.disabled=false}}};
+
+// alerte pentru programări noi cât timp pagina e deschisă
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.18].forEach((t,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=i?1320:880;g.gain.value=.15;o.connect(g).connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.15)})}catch(e){}}
+function alertNew(list){st.fresh=new Set(list.map(b=>b.id));beep();
+ const b=list[0],text=`Programare nouă: ${b.name}, ${pretty(b.day).toLowerCase()} ${hm(b.start)}`+(list.length>1?` (+${list.length-1})`:"");
+ const t=document.createElement("div");t.className="toast";t.textContent=text;document.body.append(t);setTimeout(()=>t.remove(),8000);
+ document.title="🔔 "+document.title.replace(/^🔔 /,"");
+ try{if("Notification" in window&&Notification.permission==="granted")new Notification("💈 Programare nouă",{body:text,icon:"/logo.jpg"})}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){document.title=document.title.replace(/^🔔 /,"");load().catch(()=>{})}});
+if("Notification" in window&&Notification.permission==="default")$("notifBtn").hidden=false;
+$("notifBtn").onclick=async()=>{try{await Notification.requestPermission()}catch(e){}$("notifBtn").hidden=true};
+
+// ---------- adaugă ----------
+$("addForm").onsubmit=async e=>{e.preventDefault();
+ try{await api("add",{svc:$("aSvc").value,day:$("aDay").value,time:$("aTime").value,name:$("aName").value,phone:$("aPhone").value});
+  say("addMsg","Adăugată.","ok");st.day=$("aDay").value;$("aName").value="";$("aPhone").value="";await load()}catch(err){say("addMsg",err.message,"err")}};
+
+// ---------- blocări ----------
+async function block(day,s,e,note){await api("block",{day,start:s,end:e,note});await load()}
+$("blockForm").onsubmit=async e=>{e.preventDefault();const s=mins($("bFrom").value||"0:0"),en=mins($("bTo").value||"0:0");
+ if(!$("bFrom").value||!$("bTo").value||en<=s){say("blockMsg","Alege ora de început și de final.","err");return}
+ try{await block($("bDay").value,s,en,$("bNote").value);say("blockMsg","Interval blocat.","ok")}catch(err){say("blockMsg",err.message,"err")}};
+$("blockDay").onclick=async()=>{if(!$("bDay").value){say("blockMsg","Alege ziua.","err");return}
+ try{await block($("bDay").value,0,1440,$("bNote").value||"zi liberă");say("blockMsg","Ziua e blocată.","ok")}catch(err){say("blockMsg",err.message,"err")}};
+function renderBlocks(){const l=st.blocks.filter(b=>b.day>=st.now.day);
+ $("blockList").innerHTML=l.length?l.map(b=>`<li class="item block"><span class="t">${b.start===0&&b.end===1440?"Toată ziua":hm(b.start)+"–"+hm(b.end)}</span><span><span class="who">${esc(pretty(b.day))}</span><br><span class="meta">${esc(b.note||"")}</span></span><button class="btn ghost small" data-unblock="${esc(b.id)}">Deblochează</button></li>`).join(""):`<li class="empty">Nicio blocare.</li>`}
+$("blockList").onclick=async e=>{const u=e.target.closest("[data-unblock]");if(!u)return;u.disabled=true;try{await api("unblock",{id:u.dataset.unblock});await load()}catch(err){u.disabled=false}};
+
+// ---------- setări ----------
+function svcRow(s){return `<div class="svc"><input value="${esc(s.n)}" placeholder="Nume" data-f="n" aria-label="Nume serviciu"><input class="desc" value="${esc(s.d)}" placeholder="Ce include" data-f="d" aria-label="Ce include"><input type="number" min="0" value="${esc(s.p)}" data-f="p" aria-label="Preț în lei" title="Preț (lei)"><input type="number" min="10" step="10" value="${esc(s.m)}" data-f="m" aria-label="Durata în minute" title="Durată (min)"><button class="btn danger small" type="button" data-del>Șterge</button><input type="hidden" data-f="id" value="${esc(s.id)}"></div>`}
+function renderCfg(){const c=st.cfg;$("svcRows").innerHTML=`<div class="svc note"><span>Nume</span><span class="desc">Ce include</span><span>Lei</span><span>Minute</span><span></span></div>`+c.services.map(svcRow).join("");
+ $("hrsRows").innerHTML=[1,2,3,4,5,6,0].map(i=>{const h=c.hours[i];return `<div class="hrs" data-day="${i}"><b>${DN[i]}</b><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" ${h?"checked":""} style="width:auto" data-open> deschis</label><input type="number" min="0" max="23" value="${h?h[0]:13}" data-from aria-label="De la ora"><input type="number" min="1" max="24" value="${h?h[1]:19}" data-to aria-label="Până la ora"></div>`}).join("");
+ $("cPhone").value=c.phone||"";$("cAddr").value=c.address||""}
+$("addSvc").onclick=()=>$("svcRows").insertAdjacentHTML("beforeend",svcRow({id:"s"+Date.now().toString(36),n:"",d:"",p:0,m:30}));
+$("svcRows").onclick=e=>{const d=e.target.closest("[data-del]");if(d)d.closest(".svc").remove()};
+$("cfgForm").onsubmit=async e=>{e.preventDefault();
+ const services=[...$("svcRows").querySelectorAll(".svc")].filter(r=>r.querySelector('[data-f="n"]')).map(r=>{const o={};r.querySelectorAll("[data-f]").forEach(i=>o[i.dataset.f]=i.value);return o});
+ const hours={};$("hrsRows").querySelectorAll(".hrs").forEach(r=>{hours[r.dataset.day]=r.querySelector("[data-open]").checked?[Number(r.querySelector("[data-from]").value),Number(r.querySelector("[data-to]").value)]:null});
+ try{st.cfg=await api("config",{services,hours,phone:$("cPhone").value,address:$("cAddr").value});renderCfg();fillSvc();renderAgenda();say("cfgMsg","Salvat. Site-ul arată deja noile setări.","ok")}catch(err){say("cfgMsg",err.message,"err")}};
+function fillSvc(){$("aSvc").innerHTML=st.cfg.services.map(s=>`<option value="${esc(s.id)}">${esc(s.n)} · ${esc(s.p)} lei · ${esc(s.m)} min</option>`).join("")}
+
+// ---------- telegram ----------
+async function loadTg(){try{const r=await api("telegram");$("tgState").textContent=r.connected?"✅ Conectat. Primești fiecare programare nouă pe Telegram.":r.token?"Cheia e pusă. Mai trebuie să apeși Start la bot și apoi Conectează.":"Nu e configurat încă."}catch(e){}}
+$("tgConnect").onclick=async()=>{try{await api("telegram/connect",{});say("tgMsg","Conectat! Verifică Telegram.","ok");loadTg()}catch(err){say("tgMsg",err.message,"err")}};
+$("tgTest").onclick=async()=>{try{await api("telegram/test",{});say("tgMsg","Mesaj trimis.","ok")}catch(err){say("tgMsg",err.message,"err")}};
+
+async function start(){$("loginView").hidden=true;$("app").hidden=false;
+ st.cfg=await api("config");fillSvc();await load(true);
+ $("aDay").value=st.now.day;$("bDay").value=st.now.day;
+ setInterval(()=>{if(!document.hidden)load().catch(()=>{})},20000)}
+if(pw)start().catch(()=>{});else showLogin();
+})();
+</script>
+</body>
+</html>
