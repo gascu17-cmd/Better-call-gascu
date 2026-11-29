@@ -26,6 +26,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS bookings_day ON bookings(day, status)`,
   `CREATE TABLE IF NOT EXISTS blocks (id TEXT PRIMARY KEY, day TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL, note TEXT)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, label TEXT, created TEXT NOT NULL)`,
 ];
 
 let schemaReady = false;
@@ -108,6 +109,75 @@ async function botToken(env, db) {
 }
 
 // ---- Telegram ----
+// ---- Web Push (notificări pe telefon, fără aplicații în plus) ----
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); };
+const concat = (...arrs) => { const out = new Uint8Array(arrs.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; };
+const utf8 = (s) => new TextEncoder().encode(s);
+
+async function vapidKeys(db) {
+  let k = await getSetting(db, "vapid", null);
+  if (!k) {
+    const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    k = { jwk: await crypto.subtle.exportKey("jwk", pair.privateKey), pub: b64u(await crypto.subtle.exportKey("raw", pair.publicKey)) };
+    await setSetting(db, "vapid", k);
+  }
+  return k;
+}
+async function hkdf(salt, ikm, info, bytes) {
+  const key = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key, bytes * 8));
+}
+// RFC 8291 (aes128gcm)
+async function encryptPayload(sub, payload) {
+  const uaPub = unb64u(sub.p256dh), authSecret = unb64u(sub.auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", uaPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(authSecret, ecdh, concat(utf8("WebPush: info\0"), uaPub, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, utf8("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, utf8("Content-Encoding: nonce\0"), 12);
+  const aes = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, concat(utf8(payload), new Uint8Array([2]))));
+  const header = new Uint8Array(21); header.set(salt, 0); new DataView(header.buffer).setUint32(16, 4096); header[20] = asPub.length;
+  return concat(header, asPub, ct);
+}
+async function vapidAuth(endpoint, keys, subject) {
+  const aud = new URL(endpoint).origin;
+  const head = b64u(utf8(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const claims = b64u(utf8(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: subject })));
+  const key = await crypto.subtle.importKey("jwk", keys.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, utf8(head + "." + claims));
+  return `vapid t=${head}.${claims}.${b64u(sig)}, k=${keys.pub}`;
+}
+async function pushAll(env, db, msg, origin) {
+  const subs = (await db.prepare("SELECT * FROM push_subs").all()).results;
+  if (!subs.length) return 0;
+  const keys = await vapidKeys(db);
+  let sent = 0;
+  await Promise.all(subs.map(async (sub) => {
+    try {
+      const r = await fetch(sub.endpoint, {
+        method: "POST",
+        headers: { "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: "86400", urgency: "high", authorization: await vapidAuth(sub.endpoint, keys, origin || "https://example.com") },
+        body: await encryptPayload(sub, JSON.stringify(msg)),
+      });
+      if (r.status === 404 || r.status === 410) await db.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(sub.endpoint).run();
+      else if (r.ok) sent++;
+      else console.error("push", r.status, await r.text());
+    } catch (e) { console.error("push", e); }
+  }));
+  return sent;
+}
+async function notify(env, db, title, body, origin) {
+  await Promise.all([
+    pushAll(env, db, { title, body, url: "/admin" }, origin).catch((e) => console.error(e)),
+    telegram(env, db, title + "\n" + body).catch(() => {}),
+  ]);
+}
+
 async function telegram(env, db, text) {
   const token = await botToken(env, db);
   if (!token) return false;
@@ -161,8 +231,8 @@ async function book(req, env, ctx) {
   ).bind(id, code, day, start, end, svc.id, svc.n, svc.p, name, phone, created).run();
   if (!res.meta.changes) return err("Ora asta nu mai e liberă. Alege alta.", 409);
 
-  ctx.waitUntil(telegram(env, db,
-    `💈 Programare nouă\n${name} · ${phone}\n${svc.n} (${svc.p} lei, ${svc.m} min)\n${prettyDay(day)}, ${hm(start)}–${hm(end)}`).catch(() => {}));
+  ctx.waitUntil(notify(env, db, "💈 Programare nouă",
+    `${name} · ${phone}\n${svc.n} (${svc.p} lei)\n${prettyDay(day)}, ${hm(start)}–${hm(end)}`, new URL(req.url).origin));
   return json({ id, code, day, start, end, service: svc.n, price: svc.p });
 }
 
@@ -172,7 +242,7 @@ async function cancelByClient(req, env, ctx) {
   const row = await db.prepare("SELECT * FROM bookings WHERE id = ? AND status = 'ok'").bind(String(b.id || "")).first();
   if (!row || !(await safeEqual(String(b.code || ""), row.code))) return err("Programarea nu a fost găsită.", 404);
   await db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").bind(row.id).run();
-  ctx.waitUntil(telegram(env, db, `❌ Anulată de client\n${row.name} · ${row.phone}\n${row.service_name}\n${prettyDay(row.day)}, ${hm(row.start)}`).catch(() => {}));
+  ctx.waitUntil(notify(env, db, "❌ Programare anulată", `${row.name} · ${row.phone}\n${row.service_name}\n${prettyDay(row.day)}, ${hm(row.start)}`, new URL(req.url).origin));
   return json({ ok: true });
 }
 
@@ -282,6 +352,28 @@ async function admin(req, env, url) {
     await setSetting(db, "telegram_chat", last.chat.id);
     await telegram(env, db, "✅ Gata! De acum primești aici fiecare programare nouă de pe site.");
     return json({ ok: true });
+  }
+  if (p === "/push/key" && req.method === "GET") return json({ key: (await vapidKeys(db)).pub });
+  if (p === "/push/subscribe" && req.method === "POST") {
+    const b = await body(req);
+    const sub = b.subscription || {};
+    if (!/^https:\/\//.test(sub.endpoint || "") || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return err("Abonare invalidă.");
+    await db.prepare("INSERT INTO push_subs (endpoint, p256dh, auth, label, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth")
+      .bind(sub.endpoint, sub.keys.p256dh, sub.keys.auth, clean(b.label, 60), new Date().toISOString()).run();
+    return json({ ok: true });
+  }
+  if (p === "/push/unsubscribe" && req.method === "POST") {
+    const b = await body(req);
+    await db.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(String(b.endpoint || "")).run();
+    return json({ ok: true });
+  }
+  if (p === "/push/status" && req.method === "GET") {
+    const r = await db.prepare("SELECT COUNT(*) AS n FROM push_subs").first();
+    return json({ devices: r ? r.n : 0 });
+  }
+  if (p === "/push/test" && req.method === "POST") {
+    const n = await pushAll(env, db, { title: "🔔 Test Better Call Gașcu", body: "Notificările funcționează. Așa vei afla de fiecare programare nouă.", url: "/admin" }, url.origin);
+    return n ? json({ ok: true, sent: n }) : err("N-am putut trimite. Pornește întâi notificările pe telefon.");
   }
   if (p === "/telegram/test" && req.method === "POST") {
     const ok = await telegram(env, db, "🔔 Test: notificările funcționează.");

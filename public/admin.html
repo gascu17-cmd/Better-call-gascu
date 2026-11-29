@@ -8,7 +8,10 @@
 <link rel="icon" href="/logo.jpg">
 <meta name="theme-color" content="#12060c">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/logo.jpg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agenda">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -101,7 +104,7 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
 <div id="app" hidden>
  <div class="top">
   <a class="brand" href="/" title="Vezi site-ul"><img src="/logo.jpg" alt="">Agenda Gașcu</a>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small" id="notifBtn" hidden>Pornește alertele în browser</button><button class="btn ghost small" id="logout">Ieși</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="notifBtn" hidden>🔔 Pornește notificările</button><button class="btn ghost small" id="logout">Ieși</button></div>
  </div>
 
  <div class="tabs" role="tablist">
@@ -109,7 +112,7 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
   <button data-tab="add" aria-pressed="false">Adaugă programare</button>
   <button data-tab="block" aria-pressed="false">Blochează ore</button>
   <button data-tab="settings" aria-pressed="false">Prețuri și program</button>
-  <button data-tab="telegram" aria-pressed="false">Notificări Telegram</button>
+  <button data-tab="telegram" id="telegramTab" aria-pressed="false">Notificări</button>
  </div>
 
  <section data-view="agenda">
@@ -197,6 +200,23 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
  <section data-view="telegram" hidden>
   <div class="panel">
    <h2>Notificări pe telefon</h2>
+   <p id="pushState" style="font-weight:700"></p>
+   <div id="pushInstall" hidden>
+    <p style="margin-top:0">Pe iPhone, notificările merg doar din agenda pusă pe ecranul principal:</p>
+    <ol>
+     <li>Deschide pagina asta în <b>Safari</b>.</li>
+     <li>Apasă butonul <b>Share</b> (pătratul cu săgeată în sus), jos în mijloc.</li>
+     <li>Alege <b>Add to Home Screen</b> („Adaugă pe ecranul principal”), apoi <b>Add</b>.</li>
+     <li>Închide Safari și deschide <b>Agenda</b> de pe ecranul telefonului. Intră cu parola.</li>
+     <li>Revino aici și apasă <b>Pornește notificările</b>.</li>
+    </ol>
+   </div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="pushOn">🔔 Pornește notificările</button><button class="btn ghost" id="pushTest">Trimite un test</button><button class="btn ghost small" id="pushOff" hidden>Oprește pe telefonul ăsta</button></div>
+   <div class="msg" id="pushMsg" role="status"></div>
+   <p class="note">Primești notificare la fiecare programare nouă și la fiecare anulare făcută de client, chiar și cu telefonul blocat. Poți porni notificările pe mai multe telefoane sau calculatoare.</p>
+  </div>
+  <details class="panel">
+   <summary style="cursor:pointer;font-weight:700">Alternativ: Telegram</summary>
    <p id="tgState" style="font-weight:700"></p>
    <ol>
     <li>În Telegram, deschide <b>@BotFather</b>, scrie <code>/newbot</code>, alege un nume (ex. <i>Gascu Programari</i>) și un username care se termină în <i>bot</i>.</li>
@@ -207,7 +227,7 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
    </ol>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="tgConnect">Conectează Telegram</button><button class="btn ghost" id="tgTest">Trimite un test</button></div>
    <div class="msg" id="tgMsg" role="status"></div>
-  </div>
+  </details>
  </section>
 </div>
 </div>
@@ -239,7 +259,7 @@ $("logout").onclick=()=>{try{localStorage.removeItem("bcg_pw")}catch(e){}pw="";l
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;
  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
  document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab);
- if(b.dataset.tab==="telegram")loadTg();if(b.dataset.tab==="settings")renderCfg()};
+ if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="settings")renderCfg()};
 
 // ---------- agenda ----------
 const roDay=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -284,8 +304,35 @@ function alertNew(list){st.fresh=new Set(list.map(b=>b.id));beep();
  document.title="🔔 "+document.title.replace(/^🔔 /,"");
  try{if("Notification" in window&&Notification.permission==="granted")new Notification("💈 Programare nouă",{body:text,icon:"/logo.jpg"})}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){document.title=document.title.replace(/^🔔 /,"");load().catch(()=>{})}});
-if("Notification" in window&&Notification.permission==="default")$("notifBtn").hidden=false;
-$("notifBtn").onclick=async()=>{try{await Notification.requestPermission()}catch(e){}$("notifBtn").hidden=true};
+// ---------- notificări push ----------
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const pushSupported="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+let swReg=null;
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").then(r=>{swReg=r;refreshPush()}).catch(()=>{});
+const u8=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function currentSub(){try{const r=swReg||await navigator.serviceWorker.ready;return await r.pushManager.getSubscription()}catch(e){return null}}
+async function refreshPush(){
+ const sub=pushSupported?await currentSub():null;const on=!!sub&&Notification.permission==="granted";
+ $("pushInstall").hidden=pushSupported||!isIOS;
+ $("pushOn").hidden=on;$("pushOff").hidden=!on;$("notifBtn").hidden=on||(!pushSupported&&!isIOS)||(pushSupported&&Notification.permission==="denied");
+ let n=0;try{n=(await api("push/status")).devices}catch(e){}
+ $("pushState").textContent=on?"✅ Notificările sunt pornite pe acest telefon."+(n>1?` (în total pe ${n} dispozitive)`:"")
+  :!pushSupported?(isIOS&&!standalone?"Mai e un pas: pune agenda pe ecranul principal.":"Browserul ăsta nu suportă notificări. Încearcă Chrome sau Safari.")
+  :Notification.permission==="denied"?"Notificările sunt blocate. Pornește-le din Setări → Notificări → Agenda.":"Notificările nu sunt pornite pe acest telefon."+(n?` Sunt pornite pe ${n} alt${n>1?"e":""} dispozitiv${n>1?"e":""}.`:"")}
+async function enablePush(){
+ if(!pushSupported){$("telegramTab").click();say("pushMsg",isIOS?"Urmează pașii de mai sus: întâi pune agenda pe ecranul principal.":"Browserul ăsta nu suportă notificări.","err");return}
+ let perm;try{perm=await Notification.requestPermission()}catch(e){perm=Notification.permission}
+ if(perm!=="granted"){say("pushMsg","N-ai permis notificările. Le poți porni din Setări → Notificări.","err");refreshPush();return}
+ try{const reg=swReg||await navigator.serviceWorker.ready;const {key}=await api("push/key");
+  let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
+  await api("push/subscribe",{subscription:sub.toJSON(),label:(isIOS?"iPhone":"")+" "+new Date().toLocaleDateString("ro-RO")});
+  say("pushMsg","Gata! Îți trimit acum un test.","ok");await api("push/test",{}).catch(()=>{});refreshPush()}
+ catch(err){say("pushMsg","N-a mers: "+(err.message||err),"err")}}
+$("pushOn").onclick=enablePush;
+$("notifBtn").onclick=()=>{document.querySelector('[data-tab="telegram"]').click();enablePush()};
+$("pushTest").onclick=async()=>{try{const r=await api("push/test",{});say("pushMsg","Test trimis"+(r.sent>1?` pe ${r.sent} dispozitive`:"")+". Ar trebui să apară în câteva secunde.","ok")}catch(err){say("pushMsg",err.message,"err")}};
+$("pushOff").onclick=async()=>{const sub=await currentSub();if(sub){try{await api("push/unsubscribe",{endpoint:sub.endpoint})}catch(e){}await sub.unsubscribe().catch(()=>{})}say("pushMsg","Oprite pe telefonul ăsta.","ok");refreshPush()};
 
 // ---------- adaugă ----------
 $("addForm").onsubmit=async e=>{e.preventDefault();
@@ -324,7 +371,7 @@ $("pwForm").onsubmit=async e=>{e.preventDefault();if($("nPw").value!==$("nPw2").
 $("tgConnect").onclick=async()=>{try{await api("telegram/connect",{});say("tgMsg","Conectat! Verifică Telegram.","ok");loadTg()}catch(err){say("tgMsg",err.message,"err")}};
 $("tgTest").onclick=async()=>{try{await api("telegram/test",{});say("tgMsg","Mesaj trimis.","ok")}catch(err){say("tgMsg",err.message,"err")}};
 
-async function start(){$("loginView").hidden=true;$("app").hidden=false;
+async function start(){$("loginView").hidden=true;$("app").hidden=false;refreshPush();
  st.cfg=await api("config");fillSvc();await load(true);
  $("aDay").value=st.now.day;$("bDay").value=st.now.day;
  setInterval(()=>{if(!document.hidden)load().catch(()=>{})},20000)}
