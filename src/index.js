@@ -417,7 +417,12 @@ async function admin(req, env, url) {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+    if (!url.pathname.startsWith("/api/")) {
+      // adrese scrise greșit: /Admin, /admin.html/, /agenda etc. duc la agendă
+      const low = decodeURIComponent(url.pathname).toLowerCase().replace(/\/+$/, "");
+      if (low !== "/admin" && /admin|agend|programari/.test(low)) return Response.redirect(url.origin + "/admin", 302);
+      return env.ASSETS.fetch(req);
+    }
     await ensureSchema(env.DB);
     try {
       if (url.pathname === "/api/config") {
