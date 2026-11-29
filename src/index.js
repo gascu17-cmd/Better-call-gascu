@@ -2,6 +2,8 @@
 // Cloudflare Worker: servește site-ul (public/) și API-ul de programări (D1).
 
 const TZ = "Europe/Bucharest";
+// SHA-256 al codului de activare (codul în sine nu e în cod, îl are doar proprietarul)
+const SETUP_HASH = "e73d8e2cf10007158f1c4d42c50631fa138982a79029858eafa961970bd45f90";
 
 const DEFAULTS = {
   services: [
@@ -78,19 +80,40 @@ async function safeEqual(a, b) {
   let diff = 0; for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
   return diff === 0;
 }
+const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+async function sha256(s) { return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))); }
+async function pbkdf2(password, saltHex) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const salt = new Uint8Array(saltHex.match(/../g).map((h) => parseInt(h, 16)));
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, key, 256));
+}
+async function hashPassword(password) {
+  const s = new Uint8Array(16); crypto.getRandomValues(s);
+  const salt = hex(s);
+  return { salt, hash: await pbkdf2(password, salt) };
+}
+async function setupNeeded(env) {
+  return !env.ADMIN_PASSWORD && !(await getSetting(env.DB, "admin_pw", null));
+}
 async function isAdmin(req, env) {
-  if (!env.ADMIN_PASSWORD) return false;
   const h = req.headers.get("authorization") || "";
   const pw = h.startsWith("Bearer ") ? h.slice(7) : "";
-  return pw.length > 0 && (await safeEqual(pw, env.ADMIN_PASSWORD));
+  if (!pw) return false;
+  if (env.ADMIN_PASSWORD && (await safeEqual(pw, env.ADMIN_PASSWORD))) return true;
+  const stored = await getSetting(env.DB, "admin_pw", null);
+  return !!stored && (await safeEqual(await pbkdf2(pw, stored.salt), stored.hash));
+}
+async function botToken(env, db) {
+  return env.TELEGRAM_BOT_TOKEN || (await getSetting(db, "telegram_token", null));
 }
 
 // ---- Telegram ----
 async function telegram(env, db, text) {
-  if (!env.TELEGRAM_BOT_TOKEN) return false;
+  const token = await botToken(env, db);
+  if (!token) return false;
   const chat = await getSetting(db, "telegram_chat", null);
   if (!chat) return false;
-  const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+  const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
   });
@@ -227,11 +250,30 @@ async function admin(req, env, url) {
     return json(next);
   }
   if (p === "/telegram" && req.method === "GET") {
-    return json({ token: !!env.TELEGRAM_BOT_TOKEN, connected: !!(await getSetting(db, "telegram_chat", null)) });
+    return json({ token: !!(await botToken(env, db)), connected: !!(await getSetting(db, "telegram_chat", null)) });
+  }
+  if (p === "/telegram/token" && req.method === "POST") {
+    const b = await body(req);
+    const token = String(b.token || "").trim();
+    if (!/^\d+:[A-Za-z0-9_-]{20,}$/.test(token)) return err("Cheia nu arată bine. Copiaz-o exact cum ți-a dat-o BotFather.");
+    const r = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+    const data = await r.json().catch(() => ({}));
+    if (!data.ok) return err("Telegram nu recunoaște cheia asta.");
+    await setSetting(db, "telegram_token", token);
+    await db.prepare("DELETE FROM settings WHERE key = 'telegram_chat'").run();
+    return json({ ok: true, bot: data.result.username });
+  }
+  if (p === "/password" && req.method === "POST") {
+    const b = await body(req);
+    const np = String(b.password || "");
+    if (np.length < 6) return err("Parola trebuie să aibă cel puțin 6 caractere.");
+    await setSetting(db, "admin_pw", await hashPassword(np));
+    return json({ ok: true });
   }
   if (p === "/telegram/connect" && req.method === "POST") {
-    if (!env.TELEGRAM_BOT_TOKEN) return err("Lipsește TELEGRAM_BOT_TOKEN în setările Cloudflare.");
-    const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getUpdates`);
+    const token = await botToken(env, db);
+    if (!token) return err("Pune întâi cheia botului (pasul 2).");
+    const r = await fetch(`https://api.telegram.org/bot${token}/getUpdates`);
     const data = await r.json().catch(() => ({}));
     if (!data.ok) return err("Cheia botului Telegram nu e bună.");
     const msgs = (data.result || []).map((u) => u.message || u.my_chat_member).filter(Boolean);
@@ -265,8 +307,18 @@ export default {
       if (url.pathname === "/api/book" && req.method === "POST") return await book(req, env, ctx);
       if (url.pathname === "/api/cancel" && req.method === "POST") return await cancelByClient(req, env, ctx);
       if (url.pathname === "/api/mine" && req.method === "POST") return await clientStatus(req, env);
+      if (url.pathname === "/api/setup" && req.method === "GET") return json({ needed: await setupNeeded(env) });
+      if (url.pathname === "/api/setup" && req.method === "POST") {
+        if (!(await setupNeeded(env))) return err("Parola e deja setată.", 409);
+        const b = await body(req);
+        if (!(await safeEqual(await sha256(String(b.code || "").trim().toLowerCase()), SETUP_HASH))) return err("Codul de activare nu e bun.", 401);
+        const np = String(b.password || "");
+        if (np.length < 6) return err("Parola trebuie să aibă cel puțin 6 caractere.");
+        await setSetting(env.DB, "admin_pw", await hashPassword(np));
+        return json({ ok: true });
+      }
       if (url.pathname.startsWith("/api/admin/")) {
-        if (!env.ADMIN_PASSWORD) return err("Parola de admin nu e setată în Cloudflare (ADMIN_PASSWORD).", 503);
+        if (await setupNeeded(env)) return err("Alege-ți întâi parola.", 503);
         if (!(await isAdmin(req, env))) return err("Parolă greșită.", 401);
         return await admin(req, env, url);
       }

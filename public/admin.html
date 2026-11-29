@@ -83,6 +83,21 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
  </div>
 </div>
 
+<div id="setupView" class="login" hidden>
+ <div class="brand" style="justify-content:center;margin-bottom:22px"><img src="/logo.jpg" alt="">Better Call Gașcu</div>
+ <div class="panel">
+  <h2>Alege-ți parola</h2>
+  <p class="note" style="margin-top:0">O singură dată. Scrie codul de activare primit și parola cu care vei intra în agendă.</p>
+  <form id="setupForm">
+   <label for="sCode">Cod de activare</label><input id="sCode" autocomplete="off" autocapitalize="none" spellcheck="false" required placeholder="xxxx-xxxx-xxxx-xxxx">
+   <label for="sPw">Parola nouă</label><input id="sPw" type="password" autocomplete="new-password" required minlength="6">
+   <label for="sPw2">Scrie parola încă o dată</label><input id="sPw2" type="password" autocomplete="new-password" required minlength="6">
+   <button class="btn" style="width:100%;margin-top:14px">Salvează parola</button>
+   <div class="msg" id="setupMsg" role="status"></div>
+  </form>
+ </div>
+</div>
+
 <div id="app" hidden>
  <div class="top">
   <a class="brand" href="/" title="Vezi site-ul"><img src="/logo.jpg" alt="">Agenda Gașcu</a>
@@ -170,6 +185,13 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
    <button class="btn">Salvează</button>
    <div class="msg" id="cfgMsg" role="status"></div>
   </form>
+  <form id="pwForm" class="panel" style="margin-top:22px">
+   <h2>Schimbă parola</h2>
+   <div class="row"><div><label for="nPw">Parola nouă</label><input id="nPw" type="password" autocomplete="new-password" minlength="6" required></div>
+   <div><label for="nPw2">Încă o dată</label><input id="nPw2" type="password" autocomplete="new-password" minlength="6" required></div></div>
+   <button class="btn ghost" style="margin-top:14px">Schimbă parola</button>
+   <div class="msg" id="pwMsg" role="status"></div>
+  </form>
  </section>
 
  <section data-view="telegram" hidden>
@@ -178,9 +200,10 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
    <p id="tgState" style="font-weight:700"></p>
    <ol>
     <li>În Telegram, deschide <b>@BotFather</b>, scrie <code>/newbot</code>, alege un nume (ex. <i>Gascu Programari</i>) și un username care se termină în <i>bot</i>.</li>
-    <li>BotFather îți dă o cheie (token). Pune-o în Cloudflare, la <b>TELEGRAM_BOT_TOKEN</b> (vezi ghidul).</li>
-    <li>Deschide botul tău nou în Telegram și apasă <b>Start</b>.</li>
-    <li>Apasă butonul de mai jos.</li>
+    <li>BotFather îți dă o cheie (token), de forma <code>123456789:AA...</code>. Copiaz-o și lipește-o aici:
+     <form id="tokForm" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><input id="tok" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="123456789:AA..." style="flex:1 1 240px"><button class="btn small">Salvează cheia</button></form></li>
+    <li>Deschide botul tău nou în Telegram și apasă <b>Start</b> (sau scrie-i orice mesaj).</li>
+    <li>Apasă <b>Conectează Telegram</b>.</li>
    </ol>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="tgConnect">Conectează Telegram</button><button class="btn ghost" id="tgTest">Trimite un test</button></div>
    <div class="msg" id="tgMsg" role="status"></div>
@@ -295,6 +318,9 @@ function fillSvc(){$("aSvc").innerHTML=st.cfg.services.map(s=>`<option value="${
 
 // ---------- telegram ----------
 async function loadTg(){try{const r=await api("telegram");$("tgState").textContent=r.connected?"✅ Conectat. Primești fiecare programare nouă pe Telegram.":r.token?"Cheia e pusă. Mai trebuie să apeși Start la bot și apoi Conectează.":"Nu e configurat încă."}catch(e){}}
+$("tokForm").onsubmit=async e=>{e.preventDefault();try{const r=await api("telegram/token",{token:$("tok").value});$("tok").value="";say("tgMsg","Cheia e salvată (bot @"+r.bot+"). Acum apasă Start la bot în Telegram, apoi Conectează.","ok");loadTg()}catch(err){say("tgMsg",err.message,"err")}};
+$("pwForm").onsubmit=async e=>{e.preventDefault();if($("nPw").value!==$("nPw2").value){say("pwMsg","Parolele nu sunt la fel.","err");return}
+ try{await api("password",{password:$("nPw").value});pw=$("nPw").value;try{localStorage.setItem("bcg_pw",pw)}catch(e){}$("nPw").value=$("nPw2").value="";say("pwMsg","Parola a fost schimbată.","ok")}catch(err){say("pwMsg",err.message,"err")}};
 $("tgConnect").onclick=async()=>{try{await api("telegram/connect",{});say("tgMsg","Conectat! Verifică Telegram.","ok");loadTg()}catch(err){say("tgMsg",err.message,"err")}};
 $("tgTest").onclick=async()=>{try{await api("telegram/test",{});say("tgMsg","Mesaj trimis.","ok")}catch(err){say("tgMsg",err.message,"err")}};
 
@@ -302,7 +328,12 @@ async function start(){$("loginView").hidden=true;$("app").hidden=false;
  st.cfg=await api("config");fillSvc();await load(true);
  $("aDay").value=st.now.day;$("bDay").value=st.now.day;
  setInterval(()=>{if(!document.hidden)load().catch(()=>{})},20000)}
-if(pw)start().catch(()=>{});else showLogin();
+$("setupForm").onsubmit=async e=>{e.preventDefault();if($("sPw").value!==$("sPw2").value){say("setupMsg","Parolele nu sunt la fel.","err");return}
+ try{const r=await fetch("/api/setup",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:$("sCode").value,password:$("sPw").value})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Eroare.");
+  pw=$("sPw").value;try{localStorage.setItem("bcg_pw",pw)}catch(e){}$("setupView").hidden=true;start()}catch(err){say("setupMsg",err.message,"err")}};
+(async()=>{let needed=false;try{const r=await fetch("/api/setup",{cache:"no-store"});needed=(await r.json()).needed}catch(e){}
+ if(needed){$("loginView").hidden=true;$("app").hidden=true;$("setupView").hidden=false;return}
+ if(pw)start().catch(()=>{});else showLogin()})();
 })();
 </script>
 </body>

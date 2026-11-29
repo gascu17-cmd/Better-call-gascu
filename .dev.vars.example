@@ -1,2 +1,2 @@
 ADMIN_PASSWORD="alege-o-parola-lunga"
-TELEGRAM_BOT_TOKEN=""
+# opțional: TELEGRAM_BOT_TOKEN=""
