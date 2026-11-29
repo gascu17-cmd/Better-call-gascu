@@ -10,7 +10,7 @@ Site-ul frizeriei, cu programări online, agendă pentru frizer și notificări 
 
 1. Apasă butonul de mai jos și fă-ți cont gratuit pe Cloudflare (sau intră în cel pe care îl ai).
 
-   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=REPO_URL)
+   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/gascu17-cmd/better-call-gascu)
 
 2. Cloudflare îți cere să conectezi GitHub-ul: acceptă. Va face o copie a proiectului în contul tău.
 3. La **ADMIN_PASSWORD** scrie parola cu care vei intra în agendă. Alege una lungă, doar a ta.
