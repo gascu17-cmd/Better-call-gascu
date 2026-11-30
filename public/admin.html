@@ -61,7 +61,9 @@ label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
 input,select,textarea{width:100%;font:16px "Work Sans";padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-color:transparent}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end}
-.svc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 90px 90px auto;gap:8px;align-items:center;margin-bottom:8px}
+.svc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 90px 90px auto;gap:8px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.svc .en{font-size:14px;padding:8px 10px}
+.svc .en-d{grid-column:2/-1}
 .hrs{display:grid;grid-template-columns:120px auto 100px 100px;gap:8px;align-items:center;margin-bottom:6px}
 .note{font-size:13px;color:var(--mut)}
 .msg{min-height:1.4em;margin-top:10px;font-weight:600}
@@ -89,11 +91,22 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-col
 .btn.stamp{background:transparent;color:var(--ink);border-color:var(--pink)}
 .btn.stamped{background:transparent;border-color:var(--line);color:var(--mut)}
 @media(max-width:420px){.cmshare{flex-direction:column;align-items:flex-start}}
+.bkslots{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.bkslots button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Work Sans";cursor:pointer;font-variant-numeric:tabular-nums}
+.bkslots button[aria-pressed=true]{background:var(--pink);border-color:var(--pink)}
+.bkslots button:disabled{opacity:.35;text-decoration:line-through;cursor:not-allowed}
+.cl{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;background:var(--card);border-radius:16px;padding:14px 16px;border-left:4px solid var(--pink)}
+.cl.noacct{border-left-color:var(--line)}
+.cl .who{font-weight:700;font-size:17px}
+.cl .meta{color:var(--mut);font-size:14px}
+.cl .meta a{color:var(--pink2);font-weight:600;white-space:nowrap}
+.cl .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:640px){.cl{grid-template-columns:1fr}.cl .acts{justify-content:flex-start}}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:#12060c;font-weight:700;padding:14px 20px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:10;max-width:calc(100% - 32px)}
 .login{max-width:380px;margin:12vh auto 0}
 ol li{margin-bottom:8px}
 code{background:var(--card);padding:2px 6px;border-radius:6px}
-@media(max-width:640px){.svc{grid-template-columns:1fr 1fr}.svc .desc{grid-column:1/-1;order:5}.hrs{grid-template-columns:1fr auto;}.hrs input[type=number]{grid-column:span 1}.item{grid-template-columns:1fr auto}.item .t{grid-column:1/-1}.item .acts{grid-column:1/-1;justify-content:flex-start}}
+@media(max-width:640px){.svc{grid-template-columns:1fr 1fr}.svc .desc{grid-column:1/-1;order:5}.svc .en{order:6}.svc .en-d{grid-column:1/-1;order:7}.hrs{grid-template-columns:1fr auto;}.hrs input[type=number]{grid-column:span 1}.item{grid-template-columns:1fr auto}.item .t{grid-column:1/-1}.item .acts{grid-column:1/-1;justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -134,6 +147,7 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
 
  <div class="tabs" role="tablist">
   <button data-tab="agenda" aria-pressed="true">Agenda</button>
+  <button data-tab="clients" aria-pressed="false">Clienți</button>
   <button data-tab="cards" aria-pressed="false">Carduri fidelitate</button>
   <button data-tab="add" aria-pressed="false">Adaugă programare</button>
   <button data-tab="block" aria-pressed="false">Blochează ore</button>
@@ -151,6 +165,12 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
   <h2 id="dayTitle" style="margin-top:18px"></h2>
   <ul class="list" id="list"></ul>
   <p class="note" style="margin-top:14px" id="refreshNote">Se actualizează singur la fiecare 20 de secunde.</p>
+ </section>
+
+ <section data-view="clients" hidden>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><input id="clQ" placeholder="Caută după nume sau telefon" style="flex:1 1 240px" autocomplete="off"><span class="note" id="clCount"></span></div>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:0 0 14px"><input type="checkbox" id="clAll" style="width:auto"> Arată și clienții cu card, dar fără cont</label>
+  <ul class="list" id="clList"></ul>
  </section>
 
  <section data-view="cards" hidden>
@@ -277,6 +297,20 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
 </div>
 </div>
 
+<div class="modal" id="bkModal" hidden>
+ <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
+  <button class="x" id="bkClose" aria-label="Închide">✕</button>
+  <p class="note" style="margin:0">Programează pe</p>
+  <h2 id="bkTitle" style="margin:0"></h2>
+  <p class="note" id="bkPhone" style="margin:2px 0 12px"></p>
+  <label for="bkSvc">Serviciu</label><select id="bkSvc"></select>
+  <label>Ziua</label><div class="days" id="bkDays"></div>
+  <label>Ora</label><div class="bkslots" id="bkSlots"></div>
+  <button class="btn big" id="bkGo" style="margin-top:16px" disabled>Programează</button>
+  <div class="msg" id="bkMsg" role="status"></div>
+  <div id="bkDone" hidden style="margin-top:6px"><a class="btn small wa" id="bkWa" target="_blank" rel="noopener">Trimite confirmare pe WhatsApp</a></div>
+ </div>
+</div>
 <div class="modal" id="cardModal" hidden>
  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cmName">
   <button class="x" id="cmClose" aria-label="Închide">✕</button>
@@ -329,7 +363,7 @@ $("logout").onclick=()=>{try{localStorage.removeItem("bcg_pw")}catch(e){}pw="";l
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;
  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
  document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab);
- if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="settings")renderCfg()};
+ if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="clients")loadClients();if(b.dataset.tab==="settings")renderCfg()};
 
 // ---------- agenda ----------
 const roDay=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -431,8 +465,8 @@ function renderBlocks(){const l=st.blocks.filter(b=>b.day>=st.now.day);
 $("blockList").onclick=async e=>{const u=e.target.closest("[data-unblock]");if(!u)return;u.disabled=true;try{await api("unblock",{id:u.dataset.unblock});await load()}catch(err){u.disabled=false}};
 
 // ---------- setări ----------
-function svcRow(s){return `<div class="svc"><input value="${esc(s.n)}" placeholder="Nume" data-f="n" aria-label="Nume serviciu"><input class="desc" value="${esc(s.d)}" placeholder="Ce include" data-f="d" aria-label="Ce include"><input type="number" min="0" value="${esc(s.p)}" data-f="p" aria-label="Preț în lei" title="Preț (lei)"><input type="number" min="10" step="10" value="${esc(s.m)}" data-f="m" aria-label="Durata în minute" title="Durată (min)"><button class="btn danger small" type="button" data-del>Șterge</button><input type="hidden" data-f="id" value="${esc(s.id)}"></div>`}
-function renderCfg(){const c=st.cfg;$("svcRows").innerHTML=`<div class="svc note"><span>Nume</span><span class="desc">Ce include</span><span>Lei</span><span>Minute</span><span></span></div>`+c.services.map(svcRow).join("");
+function svcRow(s){return `<div class="svc"><input value="${esc(s.n)}" placeholder="Nume" data-f="n" aria-label="Nume serviciu"><input class="desc" value="${esc(s.d)}" placeholder="Ce include" data-f="d" aria-label="Ce include"><input type="number" min="0" value="${esc(s.p)}" data-f="p" aria-label="Preț în lei" title="Preț (lei)"><input type="number" min="10" step="10" value="${esc(s.m)}" data-f="m" aria-label="Durata în minute" title="Durată (min)"><button class="btn danger small" type="button" data-del>Șterge</button><input class="en" value="${esc(s.nEn||"")}" placeholder="Nume în engleză" data-f="nEn" aria-label="Nume în engleză"><input class="en en-d" value="${esc(s.dEn||"")}" placeholder="Ce include, în engleză" data-f="dEn" aria-label="Ce include, în engleză"><input type="hidden" data-f="id" value="${esc(s.id)}"></div>`}
+function renderCfg(){const c=st.cfg;$("svcRows").innerHTML=`<div class="svc note"><span>Nume</span><span class="desc">Ce include</span><span>Lei</span><span>Minute</span><span></span><span class="en" style="padding:0;grid-column:1/-1">Rândul mic de sub fiecare serviciu: textul în engleză, pentru clienții care aleg English</span></div>`+c.services.map(svcRow).join("");
  $("hrsRows").innerHTML=[1,2,3,4,5,6,0].map(i=>{const h=c.hours[i];return `<div class="hrs" data-day="${i}"><b>${DN[i]}</b><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" ${h?"checked":""} style="width:auto" data-open> deschis</label><input type="number" min="0" max="23" value="${h?h[0]:13}" data-from aria-label="De la ora"><input type="number" min="1" max="24" value="${h?h[1]:19}" data-to aria-label="Până la ora"></div>`}).join("");
  $("cPhone").value=c.phone||"";$("cAddr").value=c.address||"";$("cGoal").value=c.loyaltyGoal||10}
 $("addSvc").onclick=()=>$("svcRows").insertAdjacentHTML("beforeend",svcRow({id:"s"+Date.now().toString(36),n:"",d:"",p:0,m:30}));
@@ -490,6 +524,45 @@ $("cardList").onclick=e=>{const o=e.target.closest("[data-open]");if(o&&st.cardC
 $("cardNew").onsubmit=async e=>{e.preventDefault();try{const c=await api("cards/new",{name:$("cnName").value,phone:$("cnPhone").value});$("cnName").value=$("cnPhone").value="";say("cnMsg",c.created?"Card creat.":"Clientul avea deja card.","ok");openCard(c,c.created);loadCards()}catch(err){say("cnMsg",err.message,"err")}};
 async function stampFromUrl(){const id=new URLSearchParams(location.search).get("stamp");if(!id)return;history.replaceState(null,"","/admin");
  try{const c=await api("cards/one?id="+encodeURIComponent(id));openCard(c,false);say("cmMsg",c.ready?"Card complet: poți folosi tunsul gratuit.":"Apasă butonul ca să pui bulina.","ok")}catch(err){alertMsg("Cardul nu a fost găsit.")}}
+
+// ---------- clienți ----------
+let clTimer=null,clCache={};
+async function loadClients(){if($("clList").closest("[data-view]").hidden)return;
+ try{const r=await api("clients?q="+encodeURIComponent($("clQ").value.trim())+($("clAll").checked?"&all=1":""));
+  $("clCount").textContent=r.accounts+(r.accounts===1?" client cu cont":" clienți cu cont")+(r.total>r.accounts?` · ${r.total} carduri în total`:"");
+  clCache=Object.fromEntries(r.clients.map(c=>[c.id,c]));
+  $("clList").innerHTML=r.clients.length?r.clients.map(c=>{const tel=String(c.phone).replace(/[^\d+]/g,"");const nx=c.next?`următoarea: ${pretty(c.next.day).replace(/^(\S+)/,m=>m.slice(0,2))}, ${hm(c.next.start)}`:"fără programare viitoare";
+   return `<li class="cl ${c.hasPin?"":"noacct"}"><span><span class="who">${esc(c.name)}</span>${c.hasPin?"":' <span class="note">(fără cont)</span>'}<br><span class="meta"><a href="tel:${esc(tel)}">${esc(c.phone)}</a> · ${c.stamps}/${c.goal} buline · ${esc(nx)}</span></span><span class="acts"><button class="btn small" data-book="${esc(c.id)}">Programează</button><a class="btn small wa" href="https://wa.me/${esc(intlPhone(c.phone))}" target="_blank" rel="noopener">WhatsApp</a><button class="btn ghost small" data-clcard="${esc(c.id)}">Card</button></span></li>`}).join("")
+  :`<li class="empty">${$("clQ").value?"Niciun client găsit.":"Niciun client cu cont încă. Clienții își fac cont din site, după prima programare."}</li>`}catch(e){}}
+$("clQ").oninput=()=>{clearTimeout(clTimer);clTimer=setTimeout(loadClients,250)};
+$("clAll").onchange=loadClients;
+$("clList").onclick=e=>{const b=e.target.closest("[data-book]"),c=e.target.closest("[data-clcard]");
+ if(b&&clCache[b.dataset.book])openBook(clCache[b.dataset.book]);if(c&&clCache[c.dataset.clcard])openCard(clCache[c.dataset.clcard],false)};
+// programare directă pentru un client
+const bk={c:null,svc:null,day:null,time:null};
+function bkBusy(day){return [...st.bookings.filter(b=>b.day===day&&b.status==="ok").map(b=>[b.start,b.end]),...st.blocks.filter(b=>b.day===day).map(b=>[b.start,b.end])]}
+function bkSlots(day,m){const h=st.cfg.hours[wd(day)];if(!h)return[];const out=[];for(let x=h[0]*60;x+m<=h[1]*60;x+=st.cfg.step||20)out.push(x);return out}
+function bkRender(){const svc=st.cfg.services.find(x=>x.id===bk.svc)||st.cfg.services[0];
+ const ds=[];for(let i=0;i<=(st.cfg.daysAhead||21);i++)ds.push(addDays(st.now.day,i));
+ $("bkDays").innerHTML=ds.map(v=>{const d=new Date(v+"T12:00:00Z"),open=!!st.cfg.hours[wd(v)];return `<button type="button" data-bd="${v}" aria-pressed="${v===bk.day}" class="${open?"":"closed"}" ${open?"":"disabled"}>${v===st.now.day?"Azi":DN[d.getUTCDay()].slice(0,2)}<b>${d.getUTCDate()}</b>${MN[d.getUTCMonth()]}</button>`}).join("");
+ const busy=bkBusy(bk.day),list=bkSlots(bk.day,svc.m);
+ $("bkSlots").innerHTML=list.length?list.map(x=>{const past=bk.day===st.now.day&&x<=st.now.min,taken=busy.some(([a,b])=>a<x+svc.m&&x<b);return `<button type="button" data-bt="${x}" aria-pressed="${x===bk.time}" ${past||taken?"disabled":""}>${hm(x)}</button>`}).join(""):`<p class="note">Închis în ziua asta.</p>`;
+ if(bk.time!=null&&!list.includes(bk.time))bk.time=null;
+ $("bkGo").disabled=bk.time==null;$("bkGo").textContent=bk.time!=null?`Programează ${pretty(bk.day).toLowerCase()}, ${hm(bk.time)}`:"Alege ora"}
+function openBook(c){bk.c=c;bk.svc=st.cfg.services[0].id;bk.time=null;
+ bk.day=(()=>{for(let i=0;i<=21;i++){const v=addDays(st.now.day,i);if(st.cfg.hours[wd(v)]&&bkSlots(v,st.cfg.services[0].m).some(x=>!(v===st.now.day&&x<=st.now.min)))return v}return st.now.day})();
+ $("bkTitle").textContent=c.name;$("bkPhone").textContent=c.phone;$("bkSvc").innerHTML=st.cfg.services.map(x=>`<option value="${esc(x.id)}">${esc(x.n)} · ${esc(x.p)} lei · ${esc(x.m)} min</option>`).join("");
+ $("bkSvc").value=bk.svc;$("bkDone").hidden=true;say("bkMsg","");$("bkModal").hidden=false;bkRender()}
+$("bkSvc").onchange=()=>{bk.svc=$("bkSvc").value;bkRender()};
+$("bkDays").onclick=e=>{const b=e.target.closest("[data-bd]");if(!b)return;bk.day=b.dataset.bd;bk.time=null;bkRender()};
+$("bkSlots").onclick=e=>{const b=e.target.closest("[data-bt]");if(!b||b.disabled)return;bk.time=Number(b.dataset.bt);bkRender()};
+$("bkClose").onclick=()=>{$("bkModal").hidden=true;loadClients()};$("bkModal").onclick=e=>{if(e.target===$("bkModal")){$("bkModal").hidden=true;loadClients()}};
+$("bkGo").onclick=async()=>{const c=bk.c,svc=st.cfg.services.find(x=>x.id===bk.svc);$("bkGo").disabled=true;
+ try{await api("add",{svc:bk.svc,day:bk.day,time:hm(bk.time),name:c.name,phone:c.phone});
+  say("bkMsg",`Gata: ${c.name}, ${pretty(bk.day).toLowerCase()}, ${hm(bk.time)} ✓`,"ok");
+  const first=String(c.name).trim().split(/\s+/)[0];const t=encodeURIComponent(`Salut, ${first}! Te-am programat ${whenText(bk.day)}, la ${hm(bk.time)} (${svc.n}), la Better Call Gașcu. Te aștept! 💈`);
+  $("bkWa").href=`https://wa.me/${intlPhone(c.phone)}?text=${t}`;$("bkDone").hidden=false;bk.time=null;await load();bkRender()}
+ catch(err){say("bkMsg",err.message,"err");$("bkGo").disabled=false}};
 
 async function start(){$("loginView").hidden=true;$("app").hidden=false;refreshPush();
  st.cfg=await api("config");fillSvc();await load(true);

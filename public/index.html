@@ -23,6 +23,14 @@
 :root{color-scheme:dark;--bg:#12060c;--bg2:#1c0a14;--card:#241019;--ink:#fff3f8;--mut:#d6a9bf;--pink:#ff2d8a;--pink2:#ff8cc0;--soft:#ffd1e5;--gold:#f2c94c;--line:#3d1a2b}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.langbtn{border:1px solid var(--pink);background:transparent;color:var(--ink);border-radius:999px;font:700 13px "Work Sans",sans-serif;padding:4px 10px;cursor:pointer;min-height:30px}
+.langbtn:hover{background:var(--pink)}
+.opt{display:inline-block;vertical-align:middle;font:600 11px "Work Sans",sans-serif;border:1px solid var(--mut);color:var(--mut);border-radius:6px;padding:1px 6px}
+.langpick{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 30%,#3a0b22,#12060c 70%);display:grid;place-items:center;padding:24px;text-align:center}
+.lplogo{width:150px;height:150px;border-radius:50%;box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--pink),0 0 50px var(--pink)}
+.lpbtns{display:grid;gap:12px;width:min(320px,80vw);margin:0 auto}
+.lpbtns button{min-height:58px;border-radius:999px;border:2px solid var(--pink);background:var(--pink);color:#fff;font:700 19px "Work Sans",sans-serif;cursor:pointer}
+.lpbtns button+button{background:transparent}
 .beta{display:inline-block;vertical-align:middle;font:700 11px "Work Sans",sans-serif;text-transform:uppercase;letter-spacing:.04em;background:var(--gold);color:#2a1a00;border-radius:6px;padding:2px 6px}
 .whobox{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .whobox a{color:var(--pink2);font-size:14px;margin-left:auto}
@@ -154,20 +162,20 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 <header class="top band" style="padding-block:0"><div class="wrap">
 <nav>
  <a class="logo" href="#acasa"><img src="logo.jpg" alt="">Better Call Gașcu</a>
- <div class="links"><a href="#servicii">Prețuri</a><a href="#book">Programare</a><a href="#contact">Contact</a><a id="myCard" href="/card" hidden style="color:var(--pink)">Cardul meu</a><a id="acctLink" href="#cont">Intră în cont</a></div>
+ <div class="links"><a href="#servicii" data-i18n>Prețuri</a><a href="#book" data-i18n>Programare</a><a href="#contact">Contact</a><a id="myCard" href="/card" hidden style="color:var(--pink)" data-i18n>Cardul meu</a><a id="acctLink" href="#cont">Intră în cont</a><button type="button" id="langBtn" class="langbtn" aria-label="Schimbă limba">EN</button></div>
 </nav>
 </div></header>
 
 <section class="band" id="acasa"><div class="wrap hero">
  <div>
   <h1>Better call<br><span>Gașcu</span></h1>
-  <p class="lead">Mid fade, burst fade, breton texturat și barbă impecabilă. Îți alegi ora online și vii direct pe scaun.</p>
-  <a class="btn" href="#book">Programează-te acum</a>
-  <a class="btn ghost" href="#servicii" style="margin-left:6px">Vezi prețurile</a>
+  <p class="lead" data-i18n>Mid fade, burst fade, breton texturat și barbă impecabilă. Îți alegi ora online și vii direct pe scaun.</p>
+  <a class="btn" href="#book" data-i18n>Programează-te acum</a>
+  <a class="btn ghost" href="#servicii" style="margin-left:6px" data-i18n>Vezi prețurile</a>
   <div class="facts">
-   <div><b>Azi</b><span id="todayHours">—</span></div>
-   <div><b>Următorul loc liber</b><span id="nextFree">se încarcă…</span></div>
-   <div><b>Telefon</b><span data-phone>0747 754 936</span></div>
+   <div><b data-i18n>Azi</b><span id="todayHours">—</span></div>
+   <div><b data-i18n>Următorul loc liber</b><span id="nextFree">se încarcă…</span></div>
+   <div><b data-i18n>Telefon</b><span data-phone>0747 754 936</span></div>
   </div>
  </div>
  <div class="stage">
@@ -179,64 +187,64 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 
 <section class="band" id="vorbim"><div class="wrap">
  <div class="banner">
-  <p class="disp bq">Mai bine îl suni pe Gașcu.</p>
-  <p class="bs">Nu se știe cum te strică sau te taie cineva.</p>
-  <div class="brow"><span class="tag">Vorbim în <span class="pole">GENERAL</span></span><a class="btn wh" href="#book">Programează-te</a><span class="ph">sau sună: <a data-tel href="tel:0747754936" style="text-decoration:none"><b data-phone>0747 754 936</b></a></span></div>
+  <p class="disp bq" data-i18n>Mai bine îl suni pe Gașcu.</p>
+  <p class="bs" data-i18n>Nu se știe cum te strică sau te taie cineva.</p>
+  <div class="brow"><span class="tag" data-i18n>Vorbim în <span class="pole">GENERAL</span></span><a class="btn wh" href="#book" data-i18n>Programează-te</a><span class="ph"><span data-i18n>sau sună:</span> <a data-tel href="tel:0747754936" style="text-decoration:none"><b data-phone>0747 754 936</b></a></span></div>
  </div>
 </div></section>
 
 <section class="band" id="servicii"><div class="wrap">
- <h2>Servicii și prețuri</h2>
+ <h2 data-i18n>Servicii și prețuri</h2>
  <div class="svc" id="svcList"></div>
- <p class="note" style="margin-top:14px">Atinge un serviciu ca să-l alegi pentru programare.</p>
+ <p class="note" style="margin-top:14px" data-i18n>Atinge un serviciu ca să-l alegi pentru programare.</p>
 </div></section>
 
 <section class="band" id="book"><div class="wrap">
- <h2>Programează-te</h2>
+ <h2 data-i18n="h2book">Programează-te</h2>
  <div class="board">
   <div class="panel">
-   <p class="step">1. Alege ziua</p>
+   <p class="step" data-i18n>1. Alege ziua</p>
    <div class="days" id="days"></div>
-   <p class="step">2. Alege ora <span class="note" id="slotNote"></span></p>
+   <p class="step"><span data-i18n>2. Alege ora</span> <span class="note" id="slotNote"></span></p>
    <div class="slots" id="slots"></div>
-   <div class="legend"><span>Orele tăiate sunt ocupate</span><span id="liveState">Se conectează…</span></div>
+   <div class="legend"><span data-i18n>Orele tăiate sunt ocupate</span><span id="liveState">Se conectează…</span></div>
   </div>
   <div>
    <div class="ticket">
-    <div class="head"><img src="logo.jpg" alt=""><span class="disp" style="font-size:24px">Programarea ta</span></div>
+    <div class="head"><img src="logo.jpg" alt=""><span class="disp" style="font-size:24px" data-i18n>Programarea ta</span></div>
     <div class="body">
      <dl>
-      <dt>Serviciu</dt><dd id="tSvc">—</dd>
-      <dt>Ziua</dt><dd id="tDay">—</dd>
-      <dt>Ora</dt><dd id="tTime">—</dd>
-      <dt>Preț</dt><dd id="tPrice">—</dd>
+      <dt data-i18n>Serviciu</dt><dd id="tSvc">—</dd>
+      <dt data-i18n>Ziua</dt><dd id="tDay">—</dd>
+      <dt data-i18n>Ora</dt><dd id="tTime">—</dd>
+      <dt data-i18n>Preț</dt><dd id="tPrice">—</dd>
      </dl>
      <form id="form" novalidate>
-      <div id="whoBox" class="whobox" hidden>Te programezi ca <b id="whoName"></b><span id="whoPhone" class="note"></span><a href="#" id="whoOut">Nu ești tu?</a></div>
+      <div id="whoBox" class="whobox" hidden><span data-i18n>Te programezi ca</span> <b id="whoName"></b><span id="whoPhone" class="note"></span><a href="#" id="whoOut" data-i18n>Nu ești tu?</a></div>
       <div id="guestFields">
-       <label for="name">Nume</label><input id="name" autocomplete="name" required maxlength="60">
-       <label for="phone">Telefon</label><input id="phone" type="tel" autocomplete="tel" required maxlength="20" inputmode="tel">
-       <p class="note" style="margin:8px 0 0">Ai cont? <a href="#cont" class="openAcct" style="color:var(--pink2)">Intră</a> și nu mai scrii datele.</p>
+       <label for="name" data-i18n>Nume</label><input id="name" autocomplete="name" required maxlength="60">
+       <label for="phone" data-i18n>Telefon</label><input id="phone" type="tel" autocomplete="tel" required maxlength="20" inputmode="tel">
+       <p class="note" style="margin:8px 0 0" data-i18n>Ai cont? <a href="#cont" class="openAcct" style="color:var(--pink2)">Intră</a> și nu mai scrii datele.</p>
       </div>
-      <button class="btn" id="confirm" style="width:100%;margin-top:16px" disabled>Confirmă programarea</button>
+      <button class="btn" id="confirm" style="width:100%;margin-top:16px" disabled data-i18n>Confirmă programarea</button>
       <div class="msg" id="msg" role="status"></div>
       <div id="calBox" class="calbox" hidden>
-       <p class="disp calt">🔔 Nu uita!</p>
-       <p class="calp">Apasă butonul de mai jos și telefonul îți amintește singur <b>cu o oră înainte</b> de programare.</p>
-       <a class="btn calbtn" id="calMain" href="#">📅 Vreau memento</a>
+       <p class="disp calt" data-i18n>🔔 Nu uita!</p>
+       <p class="calp" data-i18n>Apasă butonul de mai jos și telefonul îți amintește singur <b>cu o oră înainte</b> de programare.</p>
+       <a class="btn calbtn" id="calMain" href="#" data-i18n>📅 Vreau memento</a>
        <a class="calalt" id="calAlt" href="#"></a>
       </div>
       <div id="acctOffer" class="offer" hidden>
-       <p style="margin:0 0 4px;font-weight:700">👤 Vrei cont? <span class="beta">beta</span></p>
-       <p class="note" style="margin:0 0 10px">Alege un PIN de 4 cifre și data viitoare te programezi dintr-o apăsare, de pe orice telefon. Îți vezi și cardul de fidelitate.</p>
-       <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="offerPin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="PIN" aria-label="PIN de 4 cifre"><button class="btn small" type="button" id="offerGo">Fă-mi cont</button></div>
+       <p style="margin:0 0 4px;font-weight:700" data-i18n>👤 Vrei cont? <span class="opt">opțional</span> <span class="beta">beta</span></p>
+       <p class="note" style="margin:0 0 10px" data-i18n>Alege un PIN de 4 cifre și data viitoare te programezi dintr-o apăsare, de pe orice telefon. Îți vezi și cardul de fidelitate.</p>
+       <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="offerPin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="PIN" aria-label="PIN de 4 cifre"><button class="btn small" type="button" id="offerGo" data-i18n>Fă-mi cont</button><button class="btn ghost small" type="button" id="offerNo" data-i18n>Nu, mulțumesc</button></div>
        <div class="msg" id="offerMsg" role="status"></div>
       </div>
      </form>
     </div>
    </div>
    <div class="panel" style="margin-top:16px" id="mineBox" hidden>
-    <p class="step">Programările tale</p>
+    <p class="step" data-i18n>Programările tale</p>
     <ul class="mine" id="mine"></ul>
    </div>
   </div>
@@ -245,50 +253,59 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 
 <section class="band" id="contact"><div class="wrap cols">
  <div>
-  <h2>Program</h2>
+  <h2 data-i18n>Program</h2>
   <table><tbody id="hours"></tbody></table>
  </div>
  <div>
   <h2>Contact</h2>
   <p style="font-size:18px;margin:0 0 6px;font-weight:700" id="addr" hidden></p>
-  <p style="margin:0 0 6px">Telefon: <a data-tel href="tel:0747754936" style="text-decoration:none"><b data-phone>0747 754 936</b></a></p>
+  <p style="margin:0 0 6px"><span data-i18n>Telefon:</span> <a data-tel href="tel:0747754936" style="text-decoration:none"><b data-phone>0747 754 936</b></a></p>
   <p style="margin:0 0 20px" data-hours>Luni – Sâmbătă, 13:00 – 19:00</p>
-  <a class="btn" href="#book">Fă o programare</a>
+  <a class="btn" href="#book" data-i18n>Fă o programare</a>
    </div>
 </div></section>
+
+<div class="langpick" id="langPick" hidden>
+ <div class="lpbox">
+  <img src="logo.jpg" alt="" class="lplogo">
+  <p class="disp" style="font-size:34px;margin:16px 0 4px">Better Call Gașcu</p>
+  <p style="margin:0 0 22px;color:var(--soft)">Alege limba · Choose your language</p>
+  <div class="lpbtns"><button type="button" data-lang="ro">🇷🇴 Română</button><button type="button" data-lang="en">🇬🇧 English</button></div>
+ </div>
+</div>
 
 <div class="amodal" id="acctModal" hidden>
  <div class="asheet" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
   <button class="ax" id="acctClose" aria-label="Închide">✕</button>
   <div id="acctOut">
-   <h2 id="acctTitle" style="font-size:34px;margin:0 0 4px">Contul meu <span class="beta">beta</span></h2>
-   <p class="note" style="margin:0 0 14px">Doar nume, telefon și un PIN de 4 cifre. Fără email, fără parole.</p>
-   <div class="atabs"><button type="button" data-at="login" aria-pressed="true">Am cont</button><button type="button" data-at="signup" aria-pressed="false">Cont nou</button></div>
+   <h2 id="acctTitle" style="font-size:34px;margin:0 0 4px" data-i18n>Contul meu <span class="beta">beta</span></h2>
+   <p class="note" style="margin:0 0 14px" data-i18n>Doar nume, telefon și un PIN de 4 cifre. Fără email, fără parole.</p>
+   <div class="atabs"><button type="button" data-at="login" aria-pressed="true" data-i18n>Am cont</button><button type="button" data-at="signup" aria-pressed="false" data-i18n>Cont nou</button></div>
    <form id="loginF" novalidate>
-    <label for="lPhone">Telefon</label><input id="lPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20">
+    <label for="lPhone" data-i18n>Telefon</label><input id="lPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20">
     <label for="lPin">PIN</label><input id="lPin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password">
-    <button class="btn" style="width:100%;margin-top:14px">Intră</button>
-    <p class="note" style="margin:10px 0 0">Ai uitat PIN-ul? Spune-i lui Gașcu și ți-l resetează.</p>
+    <button class="btn" style="width:100%;margin-top:14px" data-i18n>Intră</button>
+    <p class="note" style="margin:10px 0 0" data-i18n>Ai uitat PIN-ul? Spune-i lui Gașcu și ți-l resetează.</p>
    </form>
    <form id="signupF" novalidate hidden>
-    <label for="sName">Nume</label><input id="sName" autocomplete="name" maxlength="60">
-    <label for="sPhone">Telefon</label><input id="sPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20">
-    <label for="sPin">Alege un PIN de 4 cifre</label><input id="sPin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
-    <button class="btn" style="width:100%;margin-top:14px">Fă-mi cont</button>
+    <label for="sName" data-i18n>Nume</label><input id="sName" autocomplete="name" maxlength="60">
+    <label for="sPhone" data-i18n>Telefon</label><input id="sPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20">
+    <label for="sPin" data-i18n>Alege un PIN de 4 cifre</label><input id="sPin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
+    <button class="btn" style="width:100%;margin-top:14px" data-i18n>Fă-mi cont</button>
    </form>
    <div class="msg" id="acctMsg" role="status"></div>
   </div>
   <div id="acctIn" hidden>
-   <h2 style="font-size:34px;margin:0">Salut, <span id="aFirst"></span>!</h2>
+   <h2 style="font-size:34px;margin:0"><span data-i18n>Salut,</span> <span id="aFirst"></span>!</h2>
    <p class="note" style="margin:2px 0 16px" id="aPhone"></p>
    <a class="acard" id="aCard" href="/card">
-    <span class="disp" style="font-size:20px">Card de fidelitate</span>
+    <span class="disp" style="font-size:20px" data-i18n>Card de fidelitate</span>
     <span class="adots" id="aDots"></span>
     <span id="aCardTxt" style="font-weight:600"></span>
    </a>
-   <p class="step" style="margin:18px 0 8px">Programările tale</p>
+   <p class="step" style="margin:18px 0 8px" data-i18n>Programările tale</p>
    <ul class="mine" id="aList"></ul>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><a class="btn" href="#book" id="aBook">Programează-te</a><button class="btn ghost" type="button" id="aOut">Ieși din cont</button></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><a class="btn" href="#book" id="aBook" data-i18n>Programează-te</a><button class="btn ghost" type="button" id="aOut" data-i18n>Ieși din cont</button></div>
   </div>
  </div>
 </div>
@@ -297,8 +314,12 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 
 <script>
 (()=>{
-const DN=["Duminică","Luni","Marți","Miercuri","Joi","Vineri","Sâmbătă"];
-const MN=["ian","feb","mar","apr","mai","iun","iul","aug","sep","oct","nov","dec"];
+const DN_RO=["Duminică","Luni","Marți","Miercuri","Joi","Vineri","Sâmbătă"],DN_EN=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const MN_RO=["ian","feb","mar","apr","mai","iun","iul","aug","sep","oct","nov","dec"],MN_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+let L="";try{L=localStorage.getItem("bcg_lang")||""}catch(e){}
+let DN=L==="en"?DN_EN:DN_RO,MN=L==="en"?MN_EN:MN_RO;
+const tr=(ro,en)=>L==="en"?en:ro;
+const sN=x=>L==="en"&&x.nEn?x.nEn:x.n, sD=x=>L==="en"&&x.dEn?x.dEn:x.d;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -312,12 +333,51 @@ const store={get(){try{return JSON.parse(localStorage.getItem("bcg_mine")||"[]")
 let mine=[];
 
 try{const cid=localStorage.getItem("bcg_card");if(cid){$("myCard").href="/card?id="+encodeURIComponent(cid);$("myCard").hidden=false}}catch(e){}
-const words=["Mid fade","Burst fade","Breton texturat","Barbă impecabilă","Prosop fierbinte","VIP","Better Call Gașcu"];
-$("tick").innerHTML=[...words,...words].map(w=>`<span>${w}</span><span style="color:#ffd1e5">✦</span>`).join("");
+function renderTick(){const words=tr(["Mid fade","Burst fade","Breton texturat","Barbă impecabilă","Prosop fierbinte","VIP","Better Call Gașcu"],["Mid fade","Burst fade","Textured fringe","Flawless beard","Hot towel","VIP","Better Call Gașcu"]);$("tick").innerHTML=[...words,...words].map(w=>`<span>${w}</span><span style="color:#ffd1e5">✦</span>`).join("")}
+renderTick();
+
+// ---------- limbă: română / engleză ----------
+const EN={
+"Prețuri":"Prices","Programare":"Booking","Cardul meu":"My card",
+"Mid fade, burst fade, breton texturat și barbă impecabilă. Îți alegi ora online și vii direct pe scaun.":"Mid fade, burst fade, textured fringe and a flawless beard. Pick your time online and come straight to the chair.",
+"Programează-te acum":"Book now","Vezi prețurile":"See prices","Azi":"Today","Următorul loc liber":"Next free slot","Telefon":"Phone","Telefon:":"Phone:",
+"Mai bine îl suni pe Gașcu.":"Better call Gașcu.","Nu se știe cum te strică sau te taie cineva.":"You never know who might wreck your hair or cut you.",
+'Vorbim în <span class="pole">GENERAL</span>':'Speaking in <span class="pole">GENERAL</span>',"Programează-te":"Book now","h2book":"Book an appointment","sau sună:":"or call:",
+"Servicii și prețuri":"Services &amp; prices","Atinge un serviciu ca să-l alegi pentru programare.":"Tap a service to choose it for your booking.",
+"1. Alege ziua":"1. Pick a day","2. Alege ora":"2. Pick a time","Orele tăiate sunt ocupate":"Crossed-out times are taken","Programarea ta":"Your booking",
+"Serviciu":"Service","Ziua":"Day","Ora":"Time","Preț":"Price","Te programezi ca":"Booking as","Nu ești tu?":"Not you?","Nume":"Name",
+'Ai cont? <a href="#cont" class="openAcct" style="color:var(--pink2)">Intră</a> și nu mai scrii datele.':'Have an account? <a href="#cont" class="openAcct" style="color:var(--pink2)">Log in</a> and skip typing your details.',
+"Confirmă programarea":"Confirm booking","🔔 Nu uita!":"🔔 Don't forget!",
+"Apasă butonul de mai jos și telefonul îți amintește singur <b>cu o oră înainte</b> de programare.":"Tap the button below and your phone will remind you <b>one hour before</b> your appointment.",
+"📅 Vreau memento":"📅 Remind me",
+'👤 Vrei cont? <span class="opt">opțional</span> <span class="beta">beta</span>':'👤 Want an account? <span class="opt">optional</span> <span class="beta">beta</span>',
+"Alege un PIN de 4 cifre și data viitoare te programezi dintr-o apăsare, de pe orice telefon. Îți vezi și cardul de fidelitate.":"Choose a 4-digit PIN and next time you book in one tap, from any phone. You'll also see your loyalty card.",
+"Fă-mi cont":"Create account","Nu, mulțumesc":"No, thanks","Programările tale":"Your bookings","Program":"Opening hours","Fă o programare":"Book an appointment",
+'Contul meu <span class="beta">beta</span>':'My account <span class="beta">beta</span>',"Doar nume, telefon și un PIN de 4 cifre. Fără email, fără parole.":"Just your name, phone and a 4-digit PIN. No email, no passwords.",
+"Am cont":"Log in","Cont nou":"New account","Intră":"Log in","Ai uitat PIN-ul? Spune-i lui Gașcu și ți-l resetează.":"Forgot your PIN? Ask Gașcu to reset it.",
+"Alege un PIN de 4 cifre":"Choose a 4-digit PIN","Salut,":"Hi,","Card de fidelitate":"Loyalty card","Ieși din cont":"Log out"};
+const ERR_EN=[["Serviciul nu există.","This service doesn't exist."],["Scrie-ți numele.","Please enter your name."],["Scrie un număr de telefon valid.","Please enter a valid phone number."],
+["Ziua sau ora nu sunt valide.","Invalid day or time."],["În ziua aceasta e închis.","Closed on this day."],["Ora nu e în program.","This time is outside opening hours."],["Ora a trecut deja.","This time has already passed."],
+[/^Poți programa doar în următoarele (\d+) zile\.$/,"You can only book within the next $1 days."],["Ai deja 3 programări active. Sună-mă pentru mai multe.","You already have 3 active bookings. Call me for more."],
+["Ora asta nu mai e liberă. Alege alta.","This time is no longer available. Please pick another."],["Programarea nu a fost găsită.","Booking not found."],["Eroare pe server. Încearcă din nou.","Server error. Please try again."],
+["Eroare de rețea.","Network error."],["PIN-ul trebuie să aibă exact 4 cifre.","The PIN must be exactly 4 digits."],["Există deja un cont cu numărul ăsta. Intră cu PIN-ul tău.","An account with this number already exists. Log in with your PIN."],
+[/^Ai deja card de fidelitate la Gașcu\./,"You already have a loyalty card with Gașcu. Open your card link (sent on WhatsApp) and create your account from there, or ask Gașcu for the link."],
+["Cardul nu a fost găsit.","Card not found."],["Cardul ăsta are deja cont. Intră cu PIN-ul pe site.","This card already has an account. Log in with your PIN on the website."],
+["Nu există cont cu numărul ăsta. Fă-ți unul nou.","There's no account with this number. Create a new one."],[/^Prea multe încercări greșite\. Încearcă din nou peste (\d+) minute\.$/,"Too many wrong attempts. Try again in $1 minutes."],
+["PIN greșit. Contul e blocat 15 minute.","Wrong PIN. The account is locked for 15 minutes."],["PIN greșit. Mai ai o singură încercare.","Wrong PIN. One attempt left."],[/^PIN greșit\. Mai ai (\d+) încercări\.$/,"Wrong PIN. $1 attempts left."],
+["Nu ești conectat.","You're not logged in."]];
+function trErr(m){if(L!=="en")return m;for(const [k,v] of ERR_EN){if(typeof k==="string"?m===k:k.test(m))return typeof k==="string"?v:m.replace(k,v)}return m}
+function applyStatic(){document.querySelectorAll("[data-i18n]").forEach(el=>{if(el.__ro===undefined)el.__ro=el.innerHTML.trim();const k=el.dataset.i18n||el.__ro;el.innerHTML=L==="en"&&EN[k]!==undefined?EN[k]:el.__ro});
+ document.documentElement.lang=L==="en"?"en":"ro";$("langBtn").textContent=L==="en"?"RO":"EN";$("langBtn").setAttribute("aria-label",L==="en"?"Schimbă în română":"Switch to English");
+ $("offerPin").setAttribute("aria-label",tr("PIN de 4 cifre","4-digit PIN"));$("acctClose").setAttribute("aria-label",tr("Închide","Close"))}
+function setLang(l){L=l==="en"?"en":"ro";try{localStorage.setItem("bcg_lang",L)}catch(e){}DN=L==="en"?DN_EN:DN_RO;MN=L==="en"?MN_EN:MN_RO;
+ applyStatic();renderTick();renderAccount();if(st.cfg&&st.now){renderContact();all()}$("langPick").hidden=true}
+$("langPick").onclick=e=>{const b=e.target.closest("[data-lang]");if(b)setLang(b.dataset.lang)};
+$("langBtn").onclick=()=>setLang(L==="en"?"ro":"en");
 
 let session="";try{session=localStorage.getItem("bcg_session")||""}catch(e){}
 let acct=null;
-async function api(path,data){const h={"content-type":"application/json"};if(session)h["x-session"]=session;const r=await fetch(path,data?{method:"POST",headers:h,body:JSON.stringify(data)}:{cache:"no-store",headers:h});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Eroare de rețea.");return j}
+async function api(path,data){const h={"content-type":"application/json"};if(session)h["x-session"]=session;const r=await fetch(path,data?{method:"POST",headers:h,body:JSON.stringify(data)}:{cache:"no-store",headers:h});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(trErr(j.error||"Eroare de rețea."));return j}
 
 const svcOf=id=>(st.cfg.services.find(x=>x.id===id)||st.cfg.services[0]);
 const dur=()=>svcOf(st.svc).m;
@@ -326,31 +386,32 @@ function slotsFor(day,m){const h=st.cfg.hours[wd(day)];if(!h)return[];const out=
 const isPast=(d,t)=>d<st.now.day||(d===st.now.day&&mins(t)<=st.now.min);
 function free(d,t,m=dur()){if(isPast(d,t))return false;const s=mins(t),e=s+m;return !st.busy.some(b=>b.d===d&&b.s<e&&s<b.e)}
 
-function renderSvc(){$("svcList").innerHTML=st.cfg.services.map(x=>`<button type="button" data-s="${esc(x.id)}" aria-pressed="${x.id===st.svc}"><span class="n">${esc(x.n)}</span><span class="p">${esc(x.p)} lei</span><span class="d">${esc(x.d)}</span><span class="d" style="color:var(--pink2);font-weight:600">${esc(x.m)} min</span></button>`).join("")}
+function renderSvc(){$("svcList").innerHTML=st.cfg.services.map(x=>`<button type="button" data-s="${esc(x.id)}" aria-pressed="${x.id===st.svc}"><span class="n">${esc(sN(x))}</span><span class="p">${esc(x.p)} lei</span><span class="d">${esc(sD(x))}</span><span class="d" style="color:var(--pink2);font-weight:600">${esc(x.m)} min</span></button>`).join("")}
 function renderDays(){$("days").innerHTML=days().map(v=>{const open=!!st.cfg.hours[wd(v)],d=new Date(v+"T12:00:00Z");return `<button type="button" data-d="${v}" aria-pressed="${v===st.day}" ${open?"":"disabled"}>${DN[d.getUTCDay()].slice(0,2)}<b>${d.getUTCDate()}</b>${MN[d.getUTCMonth()]}</button>`}).join("")}
 function renderSlots(){const list=slotsFor(st.day,dur());
- $("slots").innerHTML=list.length?list.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===st.time}" ${free(st.day,t)?"":"disabled"}>${t}</button>`).join(""):`<p class="note">Închis în această zi.</p>`;
- $("slotNote").textContent=`(${svcOf(st.svc).n} durează ${dur()} min)`;
+ $("slots").innerHTML=list.length?list.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===st.time}" ${free(st.day,t)?"":"disabled"}>${t}</button>`).join(""):`<p class="note">${tr("Închis în această zi.","Closed on this day.")}</p>`;
+ $("slotNote").textContent=tr(`(${sN(svcOf(st.svc))} durează ${dur()} min)`,`(${sN(svcOf(st.svc))} takes ${dur()} min)`);
  if(st.time&&!free(st.day,st.time))st.time=null;renderTicket()}
-function renderTicket(){const x=svcOf(st.svc);$("tSvc").textContent=x.n;$("tPrice").textContent=x.p+" lei";$("tDay").textContent=pretty(st.day);$("tTime").textContent=st.time?st.time+" – "+hm(mins(st.time)+x.m):"—";$("confirm").disabled=!st.time}
-function renderHours(){const today=wd(st.now.day),H=st.cfg.hours;$("hours").innerHTML=[1,2,3,4,5,6,0].map(i=>`<tr class="${i===today?"today":""}"><td>${DN[i]}</td><td>${H[i]?pad(H[i][0])+":00 – "+pad(H[i][1])+":00":"Închis"}</td></tr>`).join("");
- const h=H[today];$("todayHours").textContent=h?(st.now.min<h[1]*60?`deschis ${h[0]}:00–${h[1]}:00`:"închis acum"):"închis azi"}
-function renderNext(){const m=Math.min(...st.cfg.services.map(s=>s.m));for(const v of days()){for(const t of slotsFor(v,m)){if(free(v,t,m)){$("nextFree").textContent=(v===st.now.day?"azi":pretty(v))+", "+t;return}}}$("nextFree").textContent="sună-mă"}
+function renderTicket(){const x=svcOf(st.svc);$("tSvc").textContent=sN(x);$("tPrice").textContent=x.p+" lei";$("tDay").textContent=pretty(st.day);$("tTime").textContent=st.time?st.time+" – "+hm(mins(st.time)+x.m):"—";$("confirm").disabled=!st.time}
+function renderHours(){const today=wd(st.now.day),H=st.cfg.hours;$("hours").innerHTML=[1,2,3,4,5,6,0].map(i=>`<tr class="${i===today?"today":""}"><td>${DN[i]}</td><td>${H[i]?pad(H[i][0])+":00 – "+pad(H[i][1])+":00":tr("Închis","Closed")}</td></tr>`).join("");
+ const h=H[today];$("todayHours").textContent=h?(st.now.min<h[1]*60?tr(`deschis ${h[0]}:00–${h[1]}:00`,`open ${h[0]}:00–${h[1]}:00`):tr("închis acum","closed now")):tr("închis azi","closed today")}
+function renderNext(){const m=Math.min(...st.cfg.services.map(s=>s.m));for(const v of days()){for(const t of slotsFor(v,m)){if(free(v,t,m)){$("nextFree").textContent=(v===st.now.day?tr("azi","today"):pretty(v))+", "+t;return}}}$("nextFree").textContent=tr("sună-mă","call me")}
 function renderMine(){const items=mine.filter(b=>b.status==="ok"&&b.day>=st.now.day).sort((a,b)=>(a.day+hm(a.start)).localeCompare(b.day+hm(b.start)));
  $("mineBox").hidden=!items.length;
- $("mine").innerHTML=items.map(b=>`<li><span>${esc(pretty(b.day))}, ${esc(hm(b.start))}<small>${esc(b.service)}</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn ghost small" href="${esc(icsUrl(b))}" title="Adaugă în calendar">📅</a><button class="btn ghost small" data-cancel="${esc(b.id)}">Anulează</button></span></li>`).join("")}
-function icsUrl(b){return "/api/ics?id="+encodeURIComponent(b.id)+"&code="+encodeURIComponent(b.code||"")}
+ $("mine").innerHTML=items.map(b=>`<li><span>${esc(pretty(b.day))}, ${esc(hm(b.start))}<small>${esc(bSvc(b))}</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn ghost small" href="${esc(icsUrl(b))}" title="${tr("Adaugă în calendar","Add to calendar")}">📅</a><button class="btn ghost small" data-cancel="${esc(b.id)}">${tr("Anulează","Cancel")}</button></span></li>`).join("")}
+function bSvc(b){const x=st.cfg&&st.cfg.services.find(s=>s.id===b.svc||s.n===b.service);return x?sN(x):b.service}
+function icsUrl(b){return "/api/ics?id="+encodeURIComponent(b.id)+"&code="+encodeURIComponent(b.code||"")+(L==="en"?"&lang=en":"")}
 function gcalUrl(b){const f=(day,m)=>day.replace(/-/g,"")+"T"+pad(m/60|0)+pad(m%60)+"00";
- const q=new URLSearchParams({action:"TEMPLATE",text:"💈 "+b.service+" · Better Call Gașcu",dates:f(b.day,b.start)+"/"+f(b.day,b.end),ctz:"Europe/Bucharest",details:"Dacă nu poți ajunge, sună la "+st.cfg.phone+".",location:st.cfg.address||""});
+ const q=new URLSearchParams({action:"TEMPLATE",text:"💈 "+bSvc(b)+" · Better Call Gașcu",dates:f(b.day,b.start)+"/"+f(b.day,b.end),ctz:"Europe/Bucharest",details:tr("Dacă nu poți ajunge, sună la ","If you can't make it, call ")+st.cfg.phone+".",location:st.cfg.address||""});
  return "https://calendar.google.com/calendar/render?"+q}
 const isAndroid=/Android/i.test(navigator.userAgent);
 function showCal(b){
  const main=$("calMain"),alt=$("calAlt");
- if(isAndroid){main.href=gcalUrl(b);main.target="_blank";main.rel="noopener";alt.href=icsUrl(b);alt.removeAttribute("target");alt.textContent="Alt calendar? Apasă aici"}
- else{main.href=icsUrl(b);main.removeAttribute("target");alt.href=gcalUrl(b);alt.target="_blank";alt.rel="noopener";alt.textContent="Folosești Google Calendar? Apasă aici"}
+ if(isAndroid){main.href=gcalUrl(b);main.target="_blank";main.rel="noopener";alt.href=icsUrl(b);alt.removeAttribute("target");alt.textContent=tr("Alt calendar? Apasă aici","Other calendar? Tap here")}
+ else{main.href=icsUrl(b);main.removeAttribute("target");alt.href=gcalUrl(b);alt.target="_blank";alt.rel="noopener";alt.textContent=tr("Folosești Google Calendar? Apasă aici","Using Google Calendar? Tap here")}
  $("calBox").hidden=false;setTimeout(()=>$("calBox").scrollIntoView({behavior:"smooth",block:"center"}),150)}
 function renderContact(){document.querySelectorAll("[data-phone]").forEach(e=>e.textContent=st.cfg.phone);document.querySelectorAll("a[data-tel]").forEach(a=>a.href="tel:"+st.cfg.phone.replace(/[^\d+]/g,""));
- const H=st.cfg.hours,open=[1,2,3,4,5,6,0].filter(i=>H[i]);let line="Vezi programul mai jos";
+ const H=st.cfg.hours,open=[1,2,3,4,5,6,0].filter(i=>H[i]);let line=tr("Vezi programul mai jos","See opening hours below");
  if(open.length){const same=open.every(i=>H[i][0]===H[open[0]][0]&&H[i][1]===H[open[0]][1]);const order=[1,2,3,4,5,6,0];const contiguous=order.indexOf(open[open.length-1])-order.indexOf(open[0])===open.length-1;
   if(same&&contiguous)line=(open.length>1?DN[open[0]]+" – "+DN[open[open.length-1]]:DN[open[0]])+", "+pad(H[open[0]][0])+":00 – "+pad(H[open[0]][1])+":00"}
  document.querySelectorAll("[data-hours]").forEach(e=>e.textContent=line);
@@ -365,18 +426,18 @@ try{const p=JSON.parse(localStorage.getItem("bcg_me")||"{}");if(p.name)$("name")
 
 $("form").onsubmit=async ev=>{ev.preventDefault();
  const name=acct?acct.name:$("name").value.trim(),phone=acct?acct.phone:$("phone").value.trim();
- if(name.length<2||phone.replace(/\D/g,"").length<9){say("Scrie numele și un număr de telefon valid.","err");return}
- if(!st.time){say("Alege o oră.","err");return}
- $("confirm").disabled=true;say("Se rezervă…");
+ if(name.length<2||phone.replace(/\D/g,"").length<9){say(tr("Scrie numele și un număr de telefon valid.","Please enter your name and a valid phone number."),"err");return}
+ if(!st.time){say(tr("Alege o oră.","Pick a time."),"err");return}
+ $("confirm").disabled=true;say(tr("Se rezervă…","Booking…"));
  try{const r=await api("/api/book",{svc:st.svc,day:st.day,time:st.time,name,phone});
-  mine.push({id:r.id,code:r.code,day:r.day,start:r.start,end:r.end,service:r.service,status:"ok"});store.set(mine.map(({id,code})=>({id,code})));
+  mine.push({id:r.id,code:r.code,day:r.day,start:r.start,end:r.end,service:r.service,svc:r.svc,status:"ok"});store.set(mine.map(({id,code})=>({id,code})));
   try{localStorage.setItem("bcg_me",JSON.stringify({name,phone}))}catch(e){}
-  say(`Gata! Te aștept ${pretty(r.day).toLowerCase()}, la ${hm(r.start)}.`,"ok");showCal(mine[mine.length-1]);st.time=null;await refresh();
-  if(!acct){$("acctOffer").hidden=false;$("offerPin").value="";say2("offerMsg","")}
+  say(tr(`Gata! Te aștept ${pretty(r.day).toLowerCase()}, la ${hm(r.start)}.`,`Done! See you on ${pretty(r.day)} at ${hm(r.start)}.`),"ok");showCal(mine[mine.length-1]);st.time=null;await refresh();
+  let no=false;try{no=localStorage.getItem("bcg_nooffer")==="1"}catch(x){}if(!acct&&!no){$("acctOffer").hidden=false;$("offerPin").value="";say2("offerMsg","")}
  }catch(e){say(e.message,"err");await refresh()}};
 
 $("mine").onclick=async e=>{const b=e.target.closest("[data-cancel]");if(!b)return;const it=mine.find(x=>x.id===b.dataset.cancel);if(!it)return;
- b.disabled=true;try{await api("/api/cancel",{id:it.id,code:it.code});it.status="cancelled";say("Programarea a fost anulată.","ok");if(acct)loadAccount();await refresh()}catch(err){b.disabled=false;say(err.message,"err")}};
+ b.disabled=true;try{await api("/api/cancel",{id:it.id,code:it.code});it.status="cancelled";say(tr("Programarea a fost anulată.","Your booking was cancelled."),"ok");if(acct)loadAccount();await refresh()}catch(err){b.disabled=false;say(err.message,"err")}};
 
 // ---------- cont client (beta) ----------
 function say2(id,t,c){const m=$(id);m.textContent=t;m.className="msg "+(c||"")}
@@ -387,12 +448,12 @@ function useAccount(a){acct=a;
   store.set(mine.filter(x=>x.status==="ok").map(({id,code})=>({id,code})))}
  renderAccount();if(st.cfg)renderMine()}
 function renderAccount(){const a=acct;
- $("acctLink").textContent=a?"👤 "+a.name.split(/\s+/)[0]:"Intră în cont";
+ $("acctLink").textContent=a?"👤 "+a.name.split(/\s+/)[0]:tr("Intră în cont","Log in");
  $("whoBox").hidden=!a;$("guestFields").hidden=!!a;$("acctOut").hidden=!!a;$("acctIn").hidden=!a;
- if(a){$("whoName").textContent=a.name;$("whoPhone").textContent=a.phone;$("aFirst").textContent=a.name.split(/\s+/)[0];$("aPhone").textContent=a.phone+(a.card.visits?" · "+a.card.visits+(a.card.visits===1?" vizită":" vizite"):"");
+ if(a){$("whoName").textContent=a.name;$("whoPhone").textContent=a.phone;$("aFirst").textContent=a.name.split(/\s+/)[0];$("aPhone").textContent=a.phone+(a.card.visits?" · "+a.card.visits+(a.card.visits===1?tr(" vizită"," visit"):tr(" vizite"," visits")):"");
   const c=a.card;$("aCard").href="/card?id="+encodeURIComponent(c.id);$("aDots").innerHTML=Array.from({length:c.goal},(_,i)=>`<i class="${i<c.stamps?"on":""} ${i===c.goal-1?"free":""}"></i>`).join("");
-  $("aCardTxt").textContent=c.ready?"🎉 Următorul tuns e gratuit!":`${c.stamps} din ${c.goal} · mai ai ${c.goal-c.stamps} până la un tuns gratuit →`;
-  const up=a.upcoming.filter(b=>b.status==="ok");$("aList").innerHTML=up.length?up.map(b=>`<li><span>${esc(pretty(b.day))}, ${esc(hm(b.start))}<small>${esc(b.service)}</small></span><span style="display:flex;gap:6px"><a class="btn ghost small" href="${esc(icsUrl(b))}" title="Adaugă în calendar">📅</a><button class="btn ghost small" data-acancel="${esc(b.id)}">Anulează</button></span></li>`).join(""):`<li><span class="note">Nicio programare viitoare.</span></li>`;
+  $("aCardTxt").textContent=c.ready?tr("🎉 Următorul tuns e gratuit!","🎉 Your next haircut is free!"):tr(`${c.stamps} din ${c.goal} · mai ai ${c.goal-c.stamps} până la un tuns gratuit →`,`${c.stamps} of ${c.goal} · ${c.goal-c.stamps} more to a free haircut →`);
+  const up=a.upcoming.filter(b=>b.status==="ok");$("aList").innerHTML=up.length?up.map(b=>`<li><span>${esc(pretty(b.day))}, ${esc(hm(b.start))}<small>${esc(bSvc(b))}</small></span><span style="display:flex;gap:6px"><a class="btn ghost small" href="${esc(icsUrl(b))}" title="${tr("Adaugă în calendar","Add to calendar")}">📅</a><button class="btn ghost small" data-acancel="${esc(b.id)}">${tr("Anulează","Cancel")}</button></span></li>`).join(""):`<li><span class="note">${tr("Nicio programare viitoare.","No upcoming bookings.")}</span></li>`;
   const cid=a.card.id;$("myCard").href="/card?id="+encodeURIComponent(cid);$("myCard").hidden=false}}
 async function loadAccount(){if(!session)return renderAccount();try{useAccount(await api("/api/account/me"))}catch(e){if(/conectat/.test(e.message)){setSession("");useAccount(null)}}}
 function openAcct(tab){$("acctModal").hidden=false;say2("acctMsg","");if(tab)setTab(tab);
@@ -405,22 +466,24 @@ document.addEventListener("click",e=>{const a=e.target.closest('a[href="#cont"]'
 $("acctClose").onclick=closeAcct;$("acctModal").onclick=e=>{if(e.target===$("acctModal"))closeAcct()};
 $("aBook").onclick=()=>closeAcct();
 async function doAuth(path,data,msgId){try{const r=await api(path,data);setSession(r.token);useAccount(r.account);return true}catch(e){say2(msgId,e.message,"err");return false}}
-$("loginF").onsubmit=async e=>{e.preventDefault();if(await doAuth("/api/account/login",{phone:$("lPhone").value,pin:$("lPin").value},"acctMsg")){$("lPin").value="";closeAcct();say("Te-ai conectat. Acum alegi doar ziua și ora.","ok")}};
+$("loginF").onsubmit=async e=>{e.preventDefault();if(await doAuth("/api/account/login",{phone:$("lPhone").value,pin:$("lPin").value},"acctMsg")){$("lPin").value="";closeAcct();say(tr("Te-ai conectat. Acum alegi doar ziua și ora.","You're logged in. Now just pick a day and time."),"ok")}};
 $("signupF").onsubmit=async e=>{e.preventDefault();let cardId="";try{cardId=localStorage.getItem("bcg_card")||""}catch(x){}
- if(await doAuth("/api/account/signup",{name:$("sName").value,phone:$("sPhone").value,pin:$("sPin").value,cardId},"acctMsg")){$("sPin").value="";closeAcct();say("Contul e gata! De acum alegi doar ziua și ora.","ok")}};
+ if(await doAuth("/api/account/signup",{name:$("sName").value,phone:$("sPhone").value,pin:$("sPin").value,cardId},"acctMsg")){$("sPin").value="";closeAcct();say(tr("Contul e gata! De acum alegi doar ziua și ora.","Your account is ready! From now on just pick a day and time."),"ok")}};
+$("offerNo").onclick=()=>{$("acctOffer").hidden=true;try{localStorage.setItem("bcg_nooffer","1")}catch(e){}};
 $("offerGo").onclick=async()=>{let cardId="";try{cardId=localStorage.getItem("bcg_card")||""}catch(x){}
  let p={};try{p=JSON.parse(localStorage.getItem("bcg_me")||"{}")}catch(x){}
- if(await doAuth("/api/account/signup",{name:p.name||$("name").value,phone:p.phone||$("phone").value,pin:$("offerPin").value,cardId},"offerMsg")){$("acctOffer").hidden=true;say("Contul e gata! Data viitoare alegi doar ziua și ora.","ok")}};
+ if(await doAuth("/api/account/signup",{name:p.name||$("name").value,phone:p.phone||$("phone").value,pin:$("offerPin").value,cardId},"offerMsg")){$("acctOffer").hidden=true;say(tr("Contul e gata! Data viitoare alegi doar ziua și ora.","Your account is ready! Next time just pick a day and time."),"ok")}};
 async function logout(){try{await api("/api/account/logout",{})}catch(e){}setSession("");acct=null;mine=[];store.set([]);try{localStorage.removeItem("bcg_me")}catch(e){}$("name").value="";$("phone").value="";renderAccount();renderMine();closeAcct()}
 $("aOut").onclick=logout;$("whoOut").onclick=e=>{e.preventDefault();logout()};
 $("aList").onclick=async e=>{const b=e.target.closest("[data-acancel]");if(!b)return;const it=acct.upcoming.find(x=>x.id===b.dataset.acancel);if(!it)return;
- if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sigur?";setTimeout(()=>{b.dataset.sure="";b.textContent="Anulează"},4000);return}
+ if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=tr("Sigur?","Sure?");setTimeout(()=>{b.dataset.sure="";b.textContent=tr("Anulează","Cancel")},4000);return}
  b.disabled=true;try{await api("/api/cancel",{id:it.id,code:it.code});const m=mine.find(x=>x.id===it.id);if(m)m.status="cancelled";await loadAccount();await refresh()}catch(err){b.disabled=false}};
 
-async function refresh(){try{const r=await api("/api/busy");st.busy=r.busy;st.now=r.now;$("liveState").textContent="Actualizat în timp real";all()}catch(e){$("liveState").textContent="Nu mă pot conecta. Reîncearcă sau sună-mă."}}
+async function refresh(){try{const r=await api("/api/busy");st.busy=r.busy;st.now=r.now;$("liveState").textContent=tr("Actualizat în timp real","Live availability");all()}catch(e){$("liveState").textContent=tr("Nu mă pot conecta. Reîncearcă sau sună-mă.","Can't connect. Try again or call me.")}}
 
+if(L)applyStatic();else{L="ro";applyStatic();$("langPick").hidden=false}
 (async()=>{
- try{const c=await api("/api/config");st.cfg=c;st.now=c.now}catch(e){$("liveState").textContent="Nu mă pot conecta. Sună-mă.";return}
+ try{const c=await api("/api/config");st.cfg=c;st.now=c.now}catch(e){$("liveState").textContent=tr("Nu mă pot conecta. Sună-mă.","Can't connect. Please call me.");return}
  st.svc=st.cfg.services[0].id;st.day=days().find(d=>st.cfg.hours[wd(d)])||st.now.day;
  renderContact();await refresh();
  const saved=store.get();if(saved.length){try{const r=await api("/api/mine",{items:saved});mine=r.map(x=>({...x,code:(saved.find(s=>s.id===x.id)||{}).code}));store.set(mine.filter(x=>x.status==="ok").map(({id,code})=>({id,code})));renderMine()}catch(e){}}

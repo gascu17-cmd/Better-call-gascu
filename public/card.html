@@ -18,7 +18,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:480px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:480px;margin:0 auto;padding:calc(54px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .disp{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.02;margin:0}
 a{color:inherit}
 .loy{position:relative;border-radius:24px;padding:20px 20px 18px;overflow:hidden;color:#fff;
@@ -61,65 +61,67 @@ ol li{margin-bottom:6px}
 .note{font-size:13px;color:var(--mut)}
 .beta{display:inline-block;vertical-align:middle;font:700 11px "Work Sans",sans-serif;letter-spacing:.04em;background:var(--gold);color:#2a1a00;border-radius:6px;padding:2px 6px}
 input.pin{width:7.5em;font:20px "Work Sans";letter-spacing:.4em;text-align:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.langbtn{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:5;border:1px solid var(--pink);background:rgba(18,6,12,.8);color:var(--ink);border-radius:999px;font:700 13px "Work Sans",sans-serif;padding:6px 12px;cursor:pointer}
 .err{text-align:center;padding:40px 10px}
 @media(prefers-reduced-motion:reduce){.dot.pop{animation:none}}
 @media(max-width:360px){.qr{flex-direction:column;text-align:center}.who .n{font-size:24px}}
 </style>
 </head>
 <body>
+<button type="button" id="langBtn" class="langbtn">EN</button>
 <div class="wrap">
  <div id="view" hidden>
   <div class="loy" id="loy">
-   <div class="top"><img src="/logo.jpg" alt=""><div><div class="disp brand">Better Call Gașcu</div><div class="kind">CARD DE FIDELITATE</div></div></div>
+   <div class="top"><img src="/logo.jpg" alt=""><div><div class="disp brand">Better Call Gașcu</div><div class="kind" data-i18n>CARD DE FIDELITATE</div></div></div>
    <div class="who"><span class="n" id="cname"></span><span class="c"><span id="ccount">0</span><small> / <span id="cgoal">10</span></small></span></div>
    <div class="dots" id="dots"></div>
    <div class="foot" id="cfoot"></div>
   </div>
-  <div class="ready" id="ready" hidden><div class="disp">🎉 Tuns gratuit!</div>Ai strâns toate bulinele. Următorul tuns e din partea casei.</div>
+  <div class="ready" id="ready" hidden><div class="disp" data-i18n>🎉 Tuns gratuit!</div><span data-i18n>Ai strâns toate bulinele. Următorul tuns e din partea casei.</span></div>
 
   <div class="panel">
-   <div class="qr"><div class="code" id="qr"></div><div><h2>Arată codul la frizer</h2><p>Gașcu îl scanează când vii la tuns și îți pune bulina. O vezi apărând aici pe loc.</p></div></div>
+   <div class="qr"><div class="code" id="qr"></div><div><h2 data-i18n>Arată codul la frizer</h2><p data-i18n>Gașcu îl scanează când vii la tuns și îți pune bulina. O vezi apărând aici pe loc.</p></div></div>
   </div>
 
   <div class="panel" id="claim" hidden>
-   <h2>Fă-ți cont <span class="beta">beta</span></h2>
-   <p style="margin:0 0 12px">Alege un PIN de 4 cifre și te programezi fără să-ți mai scrii datele, de pe orice telefon.</p>
-   <form id="claimF" style="display:flex;gap:8px;flex-wrap:wrap" novalidate><input id="claimPin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="PIN" aria-label="PIN de 4 cifre"><button class="btn" style="min-height:46px">Fă-mi cont</button></form>
+   <h2 data-i18n>Fă-ți cont <span class="beta">beta</span></h2>
+   <p style="margin:0 0 12px" data-i18n>Alege un PIN de 4 cifre și te programezi fără să-ți mai scrii datele, de pe orice telefon.</p>
+   <form id="claimF" style="display:flex;gap:8px;flex-wrap:wrap" novalidate><input id="claimPin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="PIN" aria-label="PIN de 4 cifre"><button class="btn" style="min-height:46px" data-i18n>Fă-mi cont</button></form>
    <p id="claimMsg" style="margin:10px 0 0;font-weight:600"></p>
   </div>
 
   <div class="panel" id="install">
-   <h2>Ține cardul mereu la tine</h2>
+   <h2 data-i18n>Ține cardul mereu la tine</h2>
    <div id="instIOS">
-    <ol>
+    <ol data-i18n>
      <li>Apasă butonul <b>Share</b> din Safari (pătratul cu săgeată în sus).</li>
      <li>Alege <b>Add to Home Screen</b> („Adaugă pe ecranul principal”).</li>
      <li>Apasă <b>Add</b>. Cardul apare pe ecran, ca o aplicație.</li>
     </ol>
    </div>
    <div id="instAndroid" hidden>
-    <ol>
+    <ol data-i18n>
      <li>Apasă cele trei puncte <b>⋮</b> din Chrome, sus în dreapta.</li>
      <li>Alege <b>Adaugă pe ecranul de pornire</b>.</li>
      <li>Confirmă. Cardul apare pe ecran, ca o aplicație.</li>
     </ol>
    </div>
-   <p class="note" style="margin-bottom:0">Sau salvează linkul primit pe WhatsApp. Cardul e doar al tău, nu-l trimite altcuiva.</p>
+   <p class="note" style="margin-bottom:0" data-i18n>Sau salvează linkul primit pe WhatsApp. Cardul e doar al tău, nu-l trimite altcuiva.</p>
   </div>
 
-  <div class="btns"><a class="btn" href="/#book">Programează-te</a><a class="btn ghost" id="call" href="tel:0747754936">Sună</a></div>
+  <div class="btns"><a class="btn" href="/#book" data-i18n>Programează-te</a><a class="btn ghost" id="call" href="tel:0747754936">Sună</a></div>
 
   <div class="panel" id="histBox" hidden>
-   <h2>Vizitele tale</h2>
+   <h2 data-i18n>Vizitele tale</h2>
    <ul class="hist" id="hist"></ul>
   </div>
  </div>
 
  <div class="err" id="err" hidden>
   <img src="/logo.jpg" alt="" style="width:90px;height:90px;border-radius:50%;box-shadow:0 0 0 3px var(--pink)">
-  <p style="font-size:18px">Cardul ăsta nu a fost găsit.</p>
-  <p class="note">Cere-i lui Gașcu linkul cardului tău.</p>
-  <a class="btn" href="/">Mergi la site</a>
+  <p style="font-size:18px" data-i18n>Cardul ăsta nu a fost găsit.</p>
+  <p class="note" data-i18n>Cere-i lui Gașcu linkul cardului tău.</p>
+  <a class="btn" href="/" data-i18n>Mergi la site</a>
  </div>
 </div>
 
@@ -127,7 +129,22 @@ input.pin{width:7.5em;font:20px "Work Sans";letter-spacing:.4em;text-align:cente
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const MN=["ian","feb","mar","apr","mai","iun","iul","aug","sep","oct","nov","dec"];
+const MN_RO=["ian","feb","mar","apr","mai","iun","iul","aug","sep","oct","nov","dec"],MN_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+let L="ro";try{L=localStorage.getItem("bcg_lang")||"ro"}catch(e){}
+const tr=(ro,en)=>L==="en"?en:ro;
+const EN={"CARD DE FIDELITATE":"LOYALTY CARD","🎉 Tuns gratuit!":"🎉 Free haircut!","Ai strâns toate bulinele. Următorul tuns e din partea casei.":"You've collected all the stamps. Your next haircut is on the house.",
+"Arată codul la frizer":"Show this code to your barber","Gașcu îl scanează când vii la tuns și îți pune bulina. O vezi apărând aici pe loc.":"Gașcu scans it when you come in and adds your stamp. You'll see it appear here right away.",
+'Fă-ți cont <span class="beta">beta</span>':'Create an account <span class="beta">beta</span>',"Alege un PIN de 4 cifre și te programezi fără să-ți mai scrii datele, de pe orice telefon.":"Choose a 4-digit PIN and book without typing your details again, from any phone.",
+"Fă-mi cont":"Create account","Ține cardul mereu la tine":"Keep your card with you",
+"Sau salvează linkul primit pe WhatsApp. Cardul e doar al tău, nu-l trimite altcuiva.":"Or save the link you got on WhatsApp. The card is yours only, don't share it.",
+"Programează-te":"Book now","Vizitele tale":"Your visits","Cardul ăsta nu a fost găsit.":"This card wasn't found.","Cere-i lui Gașcu linkul cardului tău.":"Ask Gașcu for your card link.","Mergi la site":"Go to the website",
+ios:'<li>Tap the <b>Share</b> button in Safari (the square with an arrow pointing up).</li><li>Choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. The card appears on your screen, like an app.</li>',
+android:'<li>Tap the three dots <b>⋮</b> in Chrome, top right.</li><li>Choose <b>Add to Home screen</b>.</li><li>Confirm. The card appears on your screen, like an app.</li>'};
+let MN=L==="en"?MN_EN:MN_RO;
+function applyStatic(){document.querySelectorAll("[data-i18n]").forEach(el=>{if(el.__ro===undefined)el.__ro=el.innerHTML.trim();const k=el.closest("#instIOS")?"ios":el.closest("#instAndroid")?"android":el.__ro;el.innerHTML=L==="en"&&EN[k]!==undefined?EN[k]:el.__ro});
+ document.documentElement.lang=L;$("langBtn").textContent=L==="en"?"RO":"EN";$("claimPin").setAttribute("aria-label",tr("PIN de 4 cifre","4-digit PIN"))}
+$("langBtn").onclick=()=>{L=L==="en"?"ro":"en";try{localStorage.setItem("bcg_lang",L)}catch(e){}MN=L==="en"?MN_EN:MN_RO;applyStatic();if(last){const c=last;last=null;render(c)}};
+applyStatic();
 const id=new URLSearchParams(location.search).get("id")||"";
 const scissors='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>';
 let last=null,claimed=false;
@@ -142,19 +159,19 @@ function drawQR(){try{const q=qrcode(0,"M");q.addData(location.origin+"/admin?st
 function render(c){
  $("cname").textContent=c.name.split(/\s+/)[0];
  $("ccount").textContent=c.stamps;$("cgoal").textContent=c.goal;
- document.title="Cardul lui "+c.name.split(/\s+/)[0]+" · Better Call Gașcu";
+ document.title=tr("Cardul lui ","Card · ")+c.name.split(/\s+/)[0]+" · Better Call Gașcu";
  const cols=c.goal<=10?5:c.goal<=12?6:Math.ceil(c.goal/2);
  $("dots").style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
  const fresh=last&&c.stamps>last.stamps?c.stamps:0;
  let h="";for(let i=1;i<=c.goal;i++){const on=i<=c.stamps,isLast=i===c.goal;
-  h+=`<div class="dot ${on?"on":""} ${isLast?"free":""} ${i===fresh?"pop":""}">${on?(isLast?"✓":scissors):(isLast?"Tuns<br>gratuit":i)}</div>`}
+  h+=`<div class="dot ${on?"on":""} ${isLast?"free":""} ${i===fresh?"pop":""}">${on?(isLast?"✓":scissors):(isLast?tr("Tuns<br>gratuit","Free<br>cut"):i)}</div>`}
  $("dots").innerHTML=h;
  const left=c.goal-c.stamps;
- $("cfoot").textContent=c.ready?"Card complet! Următorul tuns e gratuit.":left===1?"Încă un tuns și următorul e gratuit!":`Mai ai ${left} tunsuri până la unul gratuit.`;
+ $("cfoot").textContent=c.ready?tr("Card complet! Următorul tuns e gratuit.","Card complete! Your next haircut is free."):left===1?tr("Încă un tuns și următorul e gratuit!","One more haircut and the next one is free!"):tr(`Mai ai ${left} tunsuri până la unul gratuit.`,`${left} more haircuts to a free one.`);
  $("ready").hidden=!c.ready;
- if(c.phone){$("call").href="tel:"+c.phone.replace(/[^\d+]/g,"");$("call").textContent="📞 Sună"}
+ if(c.phone){$("call").href="tel:"+c.phone.replace(/[^\d+]/g,"");$("call").textContent=tr("📞 Sună","📞 Call")}
  const log=(c.log||[]);$("histBox").hidden=!log.length;
- $("hist").innerHTML=log.map(l=>{const d=new Date(l.ts);return `<li><span>${d.getDate()} ${MN[d.getMonth()]} ${d.getFullYear()}</span><span>${l.kind==="reward"?"🎉 Tuns gratuit":"✂️ Bulină"}</span></li>`}).join("");
+ $("hist").innerHTML=log.map(l=>{const d=new Date(l.ts);return `<li><span>${d.getDate()} ${MN[d.getMonth()]} ${d.getFullYear()}</span><span>${l.kind==="reward"?tr("🎉 Tuns gratuit","🎉 Free haircut"):tr("✂️ Bulină","✂️ Stamp")}</span></li>`}).join("");
  let hasSession=false;try{hasSession=!!localStorage.getItem("bcg_session")}catch(e){}
  if(!claimed)$("claim").hidden=!!c.hasPin||hasSession;
  if(fresh){try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}}
@@ -171,8 +188,8 @@ async function load(){
 $("claimF").onsubmit=async e=>{e.preventDefault();const m=$("claimMsg");
  try{const r=await fetch("/api/account/claim",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({cardId:id,pin:$("claimPin").value})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Eroare.");
   try{localStorage.setItem("bcg_session",j.token);localStorage.setItem("bcg_me",JSON.stringify({name:j.account.name,phone:j.account.phone}))}catch(x){}
-  claimed=true;$("claimF").hidden=true;m.style.color="#7ff0a8";m.innerHTML='Gata, ai cont! <a href="/#book" style="color:#fff">Programează-te acum →</a>'}
- catch(err){m.style.color="#ff8f99";m.textContent=err.message}};
+  claimed=true;$("claimF").hidden=true;m.style.color="#7ff0a8";m.innerHTML=tr('Gata, ai cont! <a href="/#book" style="color:#fff">Programează-te acum →</a>','Done, you have an account! <a href="/#book" style="color:#fff">Book now →</a>')}
+ catch(err){m.style.color="#ff8f99";const E={"Cardul ăsta are deja cont. Intră cu PIN-ul pe site.":"This card already has an account. Log in with your PIN on the website.","PIN-ul trebuie să aibă exact 4 cifre.":"The PIN must be exactly 4 digits.","Cardul nu a fost găsit.":"Card not found."};m.textContent=L==="en"&&E[err.message]?E[err.message]:err.message}};
 if(!id){$("err").hidden=false}else{drawQR();load();setInterval(()=>{if(!document.hidden)load()},15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()})}
 })();
 </script>

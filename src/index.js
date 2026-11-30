@@ -7,11 +7,11 @@ const SETUP_HASH = "e73d8e2cf10007158f1c4d42c50631fa138982a79029858eafa961970bd4
 
 const DEFAULTS = {
   services: [
-    { id: "tuns", n: "Tuns", p: 80, m: 40, d: "Tuns în părți, luat de sus, spălat" },
-    { id: "mega", n: "Mega tuns", p: 100, m: 60, d: "Tuns, luat de sus, cioc / mustață, sprâncene" },
-    { id: "barba", n: "Tuns cu barbă", p: 120, m: 90, d: "Tuns și aranjat barba" },
-    { id: "vip", n: "VIP tuns", p: 180, m: 80, d: "Tuns, cioc / mustață, bărbierit cu cremă și prosop fierbinte, mască, scrub facial" },
-    { id: "vipb", n: "VIP tuns cu barbă", p: 220, m: 120, d: "Tuns, barbă, bărbierit cu cremă și prosop fierbinte, mască, scrub facial" },
+    { id: "tuns", n: "Tuns", p: 80, m: 40, d: "Tuns în părți, luat de sus, spălat", nEn: "Haircut", dEn: "Sectioned cut, top trimmed, wash" },
+    { id: "mega", n: "Mega tuns", p: 100, m: 60, d: "Tuns, luat de sus, cioc / mustață, sprâncene", nEn: "Mega cut", dEn: "Haircut, top trimmed, goatee / moustache, eyebrows" },
+    { id: "barba", n: "Tuns cu barbă", p: 120, m: 90, d: "Tuns și aranjat barba", nEn: "Haircut & beard", dEn: "Haircut and beard trim" },
+    { id: "vip", n: "VIP tuns", p: 180, m: 80, d: "Tuns, cioc / mustață, bărbierit cu cremă și prosop fierbinte, mască, scrub facial", nEn: "VIP cut", dEn: "Haircut, goatee / moustache, shave with cream and hot towel, face mask, face scrub" },
+    { id: "vipb", n: "VIP tuns cu barbă", p: 220, m: 120, d: "Tuns, barbă, bărbierit cu cremă și prosop fierbinte, mască, scrub facial", nEn: "VIP cut & beard", dEn: "Haircut, beard, shave with cream and hot towel, face mask, face scrub" },
   ],
   // 0 = duminică … 6 = sâmbătă; [ora deschidere, ora închidere] sau null
   hours: { 0: null, 1: [13, 19], 2: [13, 19], 3: [13, 19], 4: [13, 19], 5: [13, 19], 6: [13, 19] },
@@ -57,7 +57,13 @@ async function setSetting(db, key, value) {
 }
 async function getConfig(db) {
   const c = await getSetting(db, "config", null);
-  return { ...DEFAULTS, ...(c || {}) };
+  const cfg = { ...DEFAULTS, ...(c || {}) };
+  // traducerea în engleză a serviciilor standard, dacă n-a fost scrisă alta
+  cfg.services = cfg.services.map((x) => {
+    const d = DEFAULTS.services.find((y) => y.id === x.id && y.n === x.n);
+    return { ...x, nEn: x.nEn || (d ? d.nEn : ""), dEn: x.dEn || (d && x.d === d.d ? d.dEn : "") };
+  });
+  return cfg;
 }
 
 // ---- timp în România ----
@@ -244,7 +250,7 @@ async function book(req, env, ctx) {
 
   ctx.waitUntil(notify(env, db, "💈 Programare nouă",
     `${name} · ${phone}\n${svc.n} (${svc.p} lei)\n${prettyDay(day)}, ${hm(start)}–${hm(end)}`, new URL(req.url).origin));
-  return json({ id, code, day, start, end, service: svc.n, price: svc.p });
+  return json({ id, code, day, start, end, service: svc.n, svc: svc.id, price: svc.p });
 }
 
 // ---- conturi clienți (beta): nume + telefon + PIN de 4 cifre ----
@@ -261,9 +267,9 @@ async function newSession(db, cardId) {
 const PIN_RE = /^\d{4}$/;
 async function accountView(db, row) {
   const now = nowRO();
-  const rows = (await db.prepare("SELECT id, code, day, start, end, service_name, price, phone, status FROM bookings WHERE day >= ? AND status = 'ok' ORDER BY day, start").bind(now.day).all()).results;
+  const rows = (await db.prepare("SELECT id, code, day, start, end, service, service_name, price, phone, status FROM bookings WHERE day >= ? AND status = 'ok' ORDER BY day, start").bind(now.day).all()).results;
   const upcoming = rows.filter((b) => phoneKey(b.phone) === row.phone_key && (b.day > now.day || b.end > now.min))
-    .map((b) => ({ id: b.id, code: b.code, day: b.day, start: b.start, end: b.end, service: b.service_name, price: b.price, status: b.status }));
+    .map((b) => ({ id: b.id, code: b.code, day: b.day, start: b.start, end: b.end, service: b.service_name, svc: b.service, price: b.price, status: b.status }));
   return { name: row.name, phone: row.phone, card: await cardView(db, row), upcoming };
 }
 async function account(req, env, url, ctx) {
@@ -348,16 +354,19 @@ async function ics(req, env, url) {
   const row = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(url.searchParams.get("id") || "").first();
   if (!row || !(await safeEqual(url.searchParams.get("code") || "", row.code))) return new Response("Programarea nu a fost găsită.", { status: 404 });
   const cfg = await getConfig(env.DB);
+  const en = url.searchParams.get("lang") === "en";
+  const svc = cfg.services.find((x) => x.id === row.service);
+  const svcName = en && svc && svc.nEn ? svc.nEn : row.service_name;
   const lines = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Better Call Gascu//Programari//RO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "BEGIN:VEVENT", `UID:${row.id}@bettercallgascu`, `DTSTAMP:${icsDate(new Date())}`,
     `DTSTART:${icsDate(roToUtc(row.day, row.start))}`, `DTEND:${icsDate(roToUtc(row.day, row.end))}`,
-    `SUMMARY:${icsText("💈 " + row.service_name + " · Better Call Gașcu")}`,
-    `DESCRIPTION:${icsText(`${row.service_name} (${row.price} lei). Dacă nu poți ajunge, sună la ${cfg.phone}.`)}`,
+    `SUMMARY:${icsText("💈 " + svcName + " · Better Call Gașcu")}`,
+    `DESCRIPTION:${icsText(en ? `${svcName} (${row.price} lei). If you can't make it, call ${cfg.phone}.` : `${row.service_name} (${row.price} lei). Dacă nu poți ajunge, sună la ${cfg.phone}.`)}`,
     ...(cfg.address ? [`LOCATION:${icsText(cfg.address)}`] : []),
     row.status === "ok" ? "STATUS:CONFIRMED" : "STATUS:CANCELLED",
-    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Peste o oră ai programare la Better Call Gașcu", "TRIGGER:-PT1H", "END:VALARM",
-    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Mâine ai programare la Better Call Gașcu", "TRIGGER:-P1D", "END:VALARM",
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${en ? "Your Better Call Gașcu appointment is in one hour" : "Peste o oră ai programare la Better Call Gașcu"}`, "TRIGGER:-PT1H", "END:VALARM",
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${en ? "Tomorrow you have an appointment at Better Call Gașcu" : "Mâine ai programare la Better Call Gașcu"}`, "TRIGGER:-P1D", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",
   ];
   return new Response(lines.join("\r\n") + "\r\n", {
@@ -405,12 +414,28 @@ async function adminCards(req, env, p, url) {
   const one = async (id) => db.prepare("SELECT * FROM cards WHERE id = ?").bind(String(id || "")).first();
   if (p === "/cards" && req.method === "GET") {
     const q = (url.searchParams.get("q") || "").trim();
-    const digits = q.replace(/\D/g, "");
+    const digits = q.replace(/\D/g, "").replace(/^(00)?40(?=\d{9})/, "").replace(/^0/, "");
     const rows = q
       ? (await db.prepare("SELECT * FROM cards WHERE name LIKE ?1 OR (?2 <> '' AND phone_key LIKE ?3) ORDER BY updated DESC LIMIT 100").bind(`%${q}%`, digits, `%${digits}%`).all()).results
       : (await db.prepare("SELECT * FROM cards ORDER BY updated DESC LIMIT 100").all()).results;
     const total = await db.prepare("SELECT COUNT(*) AS n FROM cards").first();
     return json({ cards: await Promise.all(rows.map((r) => cardView(db, r))), total: total ? total.n : 0 });
+  }
+  if (p === "/clients" && req.method === "GET") {
+    const q = (url.searchParams.get("q") || "").trim();
+    const all = url.searchParams.get("all") === "1";
+    const digits = q.replace(/\D/g, "").replace(/^(00)?40(?=\d{9})/, "").replace(/^0/, "");
+    const where = [all ? "1 = 1" : "pin IS NOT NULL"];
+    const args = [];
+    if (q) { where.push(digits ? "(name LIKE ? OR phone_key LIKE ?)" : "name LIKE ?"); args.push(`%${q}%`); if (digits) args.push(`%${digits}%`); }
+    const rows = (await db.prepare(`SELECT * FROM cards WHERE ${where.join(" AND ")} ORDER BY name COLLATE NOCASE LIMIT 300`).bind(...args).all()).results;
+    const now = nowRO();
+    const up = (await db.prepare("SELECT day, start, service_name, phone FROM bookings WHERE status = 'ok' AND day >= ? ORDER BY day, start").bind(now.day).all()).results;
+    const next = {};
+    for (const b of up) { const k = phoneKey(b.phone); if (!next[k] && (b.day > now.day || b.start >= now.min)) next[k] = { day: b.day, start: b.start, service: b.service_name }; }
+    const counts = await db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN pin IS NOT NULL THEN 1 ELSE 0 END) AS accounts FROM cards").first();
+    const clients = await Promise.all(rows.map(async (r) => ({ ...(await cardView(db, r)), next: next[r.phone_key] || null })));
+    return json({ clients, total: counts ? counts.total : 0, accounts: counts ? counts.accounts || 0 : 0 });
   }
   if (p === "/cards/one" && req.method === "GET") {
     const row = await one(url.searchParams.get("id"));
@@ -501,8 +526,8 @@ async function clientStatus(req, env) {
   const list = Array.isArray(b.items) ? b.items.slice(0, 20) : [];
   const out = [];
   for (const it of list) {
-    const row = await env.DB.prepare("SELECT id, code, day, start, end, service_name, status FROM bookings WHERE id = ?").bind(String(it.id || "")).first();
-    if (row && (await safeEqual(String(it.code || ""), row.code))) out.push({ id: row.id, day: row.day, start: row.start, end: row.end, service: row.service_name, status: row.status });
+    const row = await env.DB.prepare("SELECT id, code, day, start, end, service, service_name, status FROM bookings WHERE id = ?").bind(String(it.id || "")).first();
+    if (row && (await safeEqual(String(it.code || ""), row.code))) out.push({ id: row.id, day: row.day, start: row.start, end: row.end, service: row.service_name, svc: row.service, status: row.status });
   }
   return json(out);
 }
@@ -512,7 +537,7 @@ async function admin(req, env, url) {
   const db = env.DB;
   const p = url.pathname.replace("/api/admin", "");
   if (p === "/login") return json({ ok: true });
-  if (p.startsWith("/cards")) { const r = await adminCards(req, env, p, url); if (r) return r; }
+  if (p.startsWith("/cards") || p === "/clients") { const r = await adminCards(req, env, p, url); if (r) return r; }
   if (p === "/bookings" && req.method === "GET") {
     const from = url.searchParams.get("from"), to = url.searchParams.get("to");
     if (!DAY_RE.test(from || "") || !DAY_RE.test(to || "")) return err("Interval invalid.");
@@ -560,6 +585,7 @@ async function admin(req, env, url) {
     const services = Array.isArray(b.services) ? b.services.slice(0, 20).map((s, i) => ({
       id: clean(s.id, 30).replace(/[^a-z0-9_-]/gi, "") || "s" + i, n: clean(s.n, 40), d: clean(s.d, 160),
       p: Math.max(0, Math.round(Number(s.p) || 0)), m: Math.min(480, Math.max(10, Math.round((Number(s.m) || 30) / 10) * 10)),
+      nEn: clean(s.nEn, 40), dEn: clean(s.dEn, 160),
     })).filter((s) => s.n) : cur.services;
     const hours = {};
     for (let d = 0; d < 7; d++) {
