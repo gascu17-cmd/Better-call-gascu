@@ -39,7 +39,7 @@ async function ensureSchema(db) {
   if (schemaReady) return;
   await db.batch(SCHEMA.map((s) => db.prepare(s)));
   // coloane adăugate după prima versiune (conturi clienți, beta)
-  for (const sql of ["ALTER TABLE cards ADD COLUMN pin TEXT", "ALTER TABLE cards ADD COLUMN fails INTEGER NOT NULL DEFAULT 0", "ALTER TABLE cards ADD COLUMN locked_until TEXT"]) {
+  for (const sql of ["ALTER TABLE cards ADD COLUMN pin TEXT", "ALTER TABLE cards ADD COLUMN fails INTEGER NOT NULL DEFAULT 0", "ALTER TABLE cards ADD COLUMN locked_until TEXT", "ALTER TABLE cards ADD COLUMN lang TEXT", "ALTER TABLE bookings ADD COLUMN lang TEXT"]) {
     try { await db.prepare(sql).run(); } catch (e) { /* coloana există deja */ }
   }
   await db.prepare("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, card_id TEXT NOT NULL, created TEXT NOT NULL)").run();
@@ -219,6 +219,7 @@ async function book(req, env, ctx) {
   const b = await body(req);
   const svc = cfg.services.find((s) => s.id === b.svc);
   const acct = await sessionCard(req, db);
+  const lang = b.lang === "en" ? "en" : "ro";
   const name = acct ? acct.name : clean(b.name, 60), phone = acct ? acct.phone : clean(b.phone, 20);
   const day = String(b.day || ""), t = String(b.time || "");
   if (!svc) return err("Serviciul nu există.");
@@ -241,12 +242,13 @@ async function book(req, env, ctx) {
   const id = rid(10), code = rid(16), created = new Date().toISOString();
   // inserare atomică: reușește doar dacă intervalul nu se suprapune cu altă programare sau blocare
   const res = await db.prepare(
-    `INSERT INTO bookings (id, code, day, start, end, service, service_name, price, name, phone, created)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11
+    `INSERT INTO bookings (id, code, day, start, end, service, service_name, price, name, phone, created, lang)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
      WHERE NOT EXISTS (SELECT 1 FROM bookings WHERE day = ?3 AND status = 'ok' AND start < ?5 AND ?4 < end)
        AND NOT EXISTS (SELECT 1 FROM blocks WHERE day = ?3 AND start < ?5 AND ?4 < end)`
-  ).bind(id, code, day, start, end, svc.id, svc.n, svc.p, name, phone, created).run();
+  ).bind(id, code, day, start, end, svc.id, svc.n, svc.p, name, phone, created, lang).run();
   if (!res.meta.changes) return err("Ora asta nu mai e liberă. Alege alta.", 409);
+  await db.prepare("UPDATE cards SET lang = ? WHERE phone_key = ?").bind(lang, phoneKey(phone)).run();
 
   ctx.waitUntil(notify(env, db, "💈 Programare nouă",
     `${name} · ${phone}\n${svc.n} (${svc.p} lei)\n${prettyDay(day)}, ${hm(start)}–${hm(end)}`, new URL(req.url).origin));
@@ -294,6 +296,7 @@ async function account(req, env, url, ctx) {
     if (row && row.pin) return err("Există deja un cont cu numărul ăsta. Intră cu PIN-ul tău.", 409);
     if (row && row.id !== String(b.cardId || "")) return json({ error: "Ai deja card de fidelitate la Gașcu. Deschide linkul cardului primit pe WhatsApp și fă-ți contul de acolo (sau cere-i lui Gașcu linkul).", needCard: true }, 409);
     if (!row) { const r = await findOrCreateCard(db, name, phone); row = r.row; }
+    await db.prepare("UPDATE cards SET lang = ? WHERE id = ?").bind(b.lang === "en" ? "en" : "ro", row.id).run();
     await db.prepare("UPDATE cards SET pin = ?, fails = 0, locked_until = NULL, name = ?, updated = ? WHERE id = ?")
       .bind(JSON.stringify(await hashPassword(pin)), name, new Date().toISOString(), row.id).run();
     row = await db.prepare("SELECT * FROM cards WHERE id = ?").bind(row.id).first();
@@ -304,7 +307,7 @@ async function account(req, env, url, ctx) {
     if (!row) return err("Cardul nu a fost găsit.", 404);
     if (row.pin) return err("Cardul ăsta are deja cont. Intră cu PIN-ul pe site.", 409);
     if (!PIN_RE.test(pin)) return err("PIN-ul trebuie să aibă exact 4 cifre.");
-    await db.prepare("UPDATE cards SET pin = ?, fails = 0, locked_until = NULL, updated = ? WHERE id = ?").bind(JSON.stringify(await hashPassword(pin)), new Date().toISOString(), row.id).run();
+    await db.prepare("UPDATE cards SET pin = ?, fails = 0, locked_until = NULL, updated = ?, lang = ? WHERE id = ?").bind(JSON.stringify(await hashPassword(pin)), new Date().toISOString(), b.lang === "en" ? "en" : "ro", row.id).run();
     row = await db.prepare("SELECT * FROM cards WHERE id = ?").bind(row.id).first();
     return json({ token: await newSession(db, row.id), account: await accountView(db, row) });
   }
@@ -323,7 +326,7 @@ async function account(req, env, url, ctx) {
       else await db.prepare("UPDATE cards SET fails = ? WHERE id = ?").bind(fails, row.id).run();
       return err(fails >= 5 ? "PIN greșit. Contul e blocat 15 minute." : 5 - fails === 1 ? "PIN greșit. Mai ai o singură încercare." : `PIN greșit. Mai ai ${5 - fails} încercări.`, 401);
     }
-    await db.prepare("UPDATE cards SET fails = 0, locked_until = NULL WHERE id = ?").bind(row.id).run();
+    await db.prepare("UPDATE cards SET fails = 0, locked_until = NULL, lang = ? WHERE id = ?").bind(b.lang === "en" ? "en" : "ro", row.id).run();
     return json({ token: await newSession(db, row.id), account: await accountView(db, row) });
   }
   return err("Nu există.", 404);
@@ -378,7 +381,7 @@ async function ics(req, env, url) {
 const phoneKey = (p) => String(p || "").replace(/\D/g, "").slice(-9);
 async function cardView(db, row) {
   const cfg = await getConfig(db);
-  return { id: row.id, name: row.name, phone: row.phone, stamps: row.stamps, goal: cfg.loyaltyGoal, visits: row.visits, rewards: row.rewards, ready: row.stamps >= cfg.loyaltyGoal, updated: row.updated, hasPin: !!row.pin };
+  return { id: row.id, name: row.name, phone: row.phone, stamps: row.stamps, goal: cfg.loyaltyGoal, visits: row.visits, rewards: row.rewards, ready: row.stamps >= cfg.loyaltyGoal, updated: row.updated, hasPin: !!row.pin, lang: row.lang === "en" ? "en" : "ro" };
 }
 async function publicCard(env, url) {
   const id = url.searchParams.get("id") || "";
@@ -389,13 +392,13 @@ async function publicCard(env, url) {
   const cfg = await getConfig(env.DB);
   return json({ name: v.name, stamps: v.stamps, goal: v.goal, visits: v.visits, rewards: v.rewards, ready: v.ready, log, phone: cfg.phone, hasPin: v.hasPin });
 }
-async function findOrCreateCard(db, name, phone) {
+async function findOrCreateCard(db, name, phone, lang) {
   const key = phoneKey(phone);
   if (key.length < 9) return null;
   let row = await db.prepare("SELECT * FROM cards WHERE phone_key = ?").bind(key).first();
   if (row) return { row, created: false };
   const now = new Date().toISOString();
-  await db.prepare("INSERT OR IGNORE INTO cards (id, phone_key, name, phone, created, updated) VALUES (?, ?, ?, ?, ?, ?)").bind(rid(16), key, clean(name, 60) || "Client", clean(phone, 20), now, now).run();
+  await db.prepare("INSERT OR IGNORE INTO cards (id, phone_key, name, phone, created, updated, lang) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(rid(16), key, clean(name, 60) || "Client", clean(phone, 20), now, now, lang === "en" ? "en" : "ro").run();
   row = await db.prepare("SELECT * FROM cards WHERE phone_key = ?").bind(key).first();
   return { row, created: true };
 }
@@ -455,7 +458,7 @@ async function adminCards(req, env, p, url) {
       const bk = await db.prepare("SELECT * FROM bookings WHERE id = ?").bind(String(b.bookingId)).first();
       if (!bk) return err("Programarea nu există.", 404);
       if (await db.prepare("SELECT 1 FROM card_log WHERE booking_id = ? AND kind = 'stamp'").bind(bk.id).first()) return err("Programarea asta are deja bulina pusă.", 409);
-      const r = await findOrCreateCard(db, bk.name, bk.phone);
+      const r = await findOrCreateCard(db, bk.name, bk.phone, bk.lang);
       if (!r) return err("Clientul nu are un număr de telefon valid.");
       row = r.row; created = r.created;
     } else {
@@ -499,6 +502,11 @@ async function adminCards(req, env, p, url) {
     await db.prepare("UPDATE cards SET name = ?, updated = ? WHERE id = ?").bind(name, new Date().toISOString(), row.id).run();
     return json(await cardView(db, await one(row.id)));
   }
+  if (p === "/cards/lang" && req.method === "POST") {
+    const b = await body(req);
+    await db.prepare("UPDATE cards SET lang = ? WHERE id = ?").bind(b.lang === "en" ? "en" : "ro", String(b.id || "")).run();
+    return json({ ok: true });
+  }
   if (p === "/cards/resetpin" && req.method === "POST") {
     const b = await body(req);
     const row = await one(b.id);
@@ -541,7 +549,7 @@ async function admin(req, env, url) {
   if (p === "/bookings" && req.method === "GET") {
     const from = url.searchParams.get("from"), to = url.searchParams.get("to");
     if (!DAY_RE.test(from || "") || !DAY_RE.test(to || "")) return err("Interval invalid.");
-    const b = await db.prepare("SELECT id, day, start, end, service_name, price, name, phone, created, status, EXISTS(SELECT 1 FROM card_log l WHERE l.booking_id = bookings.id AND l.kind = 'stamp') AS stamped FROM bookings WHERE day >= ? AND day <= ? ORDER BY day, start").bind(from, to).all();
+    const b = await db.prepare("SELECT id, day, start, end, service, service_name, price, name, phone, created, status, lang, EXISTS(SELECT 1 FROM card_log l WHERE l.booking_id = bookings.id AND l.kind = 'stamp') AS stamped FROM bookings WHERE day >= ? AND day <= ? ORDER BY day, start").bind(from, to).all();
     const k = await db.prepare("SELECT * FROM blocks WHERE day >= ? AND day <= ? ORDER BY day, start").bind(from, to).all();
     return json({ bookings: b.results, blocks: k.results, now: nowRO() });
   }
@@ -554,10 +562,10 @@ async function admin(req, env, url) {
     const start = Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), end = start + svc.m;
     if (end > 1440) return err("Ora nu e validă.");
     const res = await db.prepare(
-      `INSERT INTO bookings (id, code, day, start, end, service, service_name, price, name, phone, created)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11
+      `INSERT INTO bookings (id, code, day, start, end, service, service_name, price, name, phone, created, lang)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
        WHERE NOT EXISTS (SELECT 1 FROM bookings WHERE day = ?3 AND status = 'ok' AND start < ?5 AND ?4 < end)`
-    ).bind(rid(10), rid(16), day, start, end, svc.id, svc.n, svc.p, name, phone, new Date().toISOString()).run();
+    ).bind(rid(10), rid(16), day, start, end, svc.id, svc.n, svc.p, name, phone, new Date().toISOString(), b.lang === "en" ? "en" : "ro").run();
     if (!res.meta.changes) return err("Se suprapune cu altă programare.", 409);
     return json({ ok: true });
   }

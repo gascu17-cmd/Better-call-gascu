@@ -102,6 +102,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-col
 .cl .meta a{color:var(--pink2);font-weight:600;white-space:nowrap}
 .cl .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:640px){.cl{grid-template-columns:1fr}.cl .acts{justify-content:flex-start}}
+.lseg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.lseg button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 14px "Work Sans";cursor:pointer;min-height:36px}
+.lseg button[aria-pressed=true]{background:var(--pink);border-color:var(--pink)}
+.btn.lng{padding:0 10px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:#12060c;font-weight:700;padding:14px 20px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:10;max-width:calc(100% - 32px)}
 .login{max-width:380px;margin:12vh auto 0}
 ol li{margin-bottom:8px}
@@ -306,7 +310,8 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
   <label for="bkSvc">Serviciu</label><select id="bkSvc"></select>
   <label>Ziua</label><div class="days" id="bkDays"></div>
   <label>Ora</label><div class="bkslots" id="bkSlots"></div>
-  <button class="btn big" id="bkGo" style="margin-top:16px" disabled>Programează</button>
+  <div class="lseg" id="bkLang" style="margin-top:14px"><span class="note">Limba clientului (pentru mesaje):</span><button type="button" data-l="ro" aria-pressed="true">🇷🇴 Română</button><button type="button" data-l="en" aria-pressed="false">🇬🇧 English</button></div>
+  <button class="btn big" id="bkGo" style="margin-top:12px" disabled>Programează</button>
   <div class="msg" id="bkMsg" role="status"></div>
   <div id="bkDone" hidden style="margin-top:6px"><a class="btn small wa" id="bkWa" target="_blank" rel="noopener">Trimite confirmare pe WhatsApp</a></div>
  </div>
@@ -328,7 +333,8 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
    <div class="cmqr" id="cmQr"></div>
    <div>
     <p style="margin:0 0 8px;font-weight:700">Dă-i cardul clientului</p>
-    <p class="note" style="margin:0 0 10px">Să scaneze codul cu camera, sau trimite-i linkul:</p>
+    <p class="note" style="margin:0 0 8px">Să scaneze codul cu camera, sau trimite-i linkul:</p>
+    <div class="lseg" id="cmLang" style="margin-bottom:10px"><span class="note">Mesaj în:</span><button type="button" data-l="ro" aria-pressed="true">🇷🇴 Română</button><button type="button" data-l="en" aria-pressed="false">🇬🇧 English</button></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn small wa" id="cmWa" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost small" id="cmSms">SMS</a><button class="btn ghost small" id="cmCopy" type="button">Copiază linkul</button></div>
    </div>
   </div>
@@ -397,13 +403,25 @@ function renderAgenda(){
 // ---------- memento pe WhatsApp / SMS ----------
 const isIOSdev=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function intlPhone(p){let d=String(p).replace(/[^\d+]/g,"");if(d.startsWith("+"))return d.slice(1);if(d.startsWith("00"))return d.slice(2);if(d.startsWith("0"))return "40"+d.slice(1);if(d.length===9&&d.startsWith("7"))return "40"+d;return d}
-function whenText(day){if(day===st.now.day)return "de azi";if(day===addDays(st.now.day,1))return "de mâine";const d=new Date(day+"T12:00:00Z");return "de "+DN[d.getUTCDay()].toLowerCase()+", "+d.getUTCDate()+" "+MN[d.getUTCMonth()]}
-function reminderText(b){const first=String(b.name).trim().split(/\s+/)[0];const addr=st.cfg&&st.cfg.address?` (${st.cfg.address})`:"";
- return `Salut, ${first}! Îți amintesc de programarea ${whenText(b.day)}, la ${hm(b.start)} (${b.service_name}), la Better Call Gașcu${addr}. Te aștept! 💈\nDacă nu poți ajunge, te rog să-mi spui din timp.`}
+const DN_EN=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],MN_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function whenText(day,lang){const d=new Date(day+"T12:00:00Z");
+ if(lang==="en"){if(day===st.now.day)return "today";if(day===addDays(st.now.day,1))return "tomorrow";return "on "+DN_EN[d.getUTCDay()]+", "+d.getUTCDate()+" "+MN_EN[d.getUTCMonth()]}
+ if(day===st.now.day)return "de azi";if(day===addDays(st.now.day,1))return "de mâine";return "de "+DN[d.getUTCDay()].toLowerCase()+", "+d.getUTCDate()+" "+MN[d.getUTCMonth()]}
+function svcName(id,roName,lang){const x=st.cfg&&st.cfg.services.find(s=>s.id===id);return lang==="en"&&x&&x.nEn?x.nEn:(roName||(x?x.n:""))}
+const firstName=n=>String(n).trim().split(/\s+/)[0];
+function reminderText(b,lang){const first=firstName(b.name);const addr=st.cfg&&st.cfg.address?` (${st.cfg.address})`:"";const sv=svcName(b.service,b.service_name,lang);
+ if(lang==="en")return `Hi, ${first}! Just a reminder of your appointment ${whenText(b.day,"en")} at ${hm(b.start)} (${sv}) at Better Call Gașcu${addr}. See you! 💈\nIf you can't make it, please let me know in advance.`;
+ return `Salut, ${first}! Îți amintesc de programarea ${whenText(b.day)}, la ${hm(b.start)} (${sv}), la Better Call Gașcu${addr}. Te aștept! 💈\nDacă nu poți ajunge, te rog să-mi spui din timp.`}
+function confirmText(name,day,start,svcId,lang){const first=firstName(name),sv=svcName(svcId,"",lang);
+ return lang==="en"?`Hi, ${first}! You're booked ${whenText(day,"en")} at ${hm(start)} (${sv}) at Better Call Gașcu. See you! 💈`:`Salut, ${first}! Te-am programat ${day===st.now.day?"azi":day===addDays(st.now.day,1)?"mâine":"pe "+whenText(day).slice(3)}, la ${hm(start)} (${sv}), la Better Call Gașcu. Te aștept! 💈`}
+let msgLang={};try{msgLang=JSON.parse(localStorage.getItem("bcg_msglang")||"{}")}catch(e){}
+const bLang=b=>msgLang[b.id]||(b.lang==="en"?"en":"ro");
+const flag=l=>l==="en"?"🇬🇧 EN":"🇷🇴 RO";
 let reminded={};try{reminded=JSON.parse(localStorage.getItem("bcg_reminded")||"{}")}catch(e){}
-function remindBtns(b){const num=intlPhone(b.phone);if(num.replace(/\D/g,"").length<9)return "";const t=encodeURIComponent(reminderText(b));const done=reminded[b.id]?" ✓":"";
- return `<a class="btn small wa" data-remind="${esc(b.id)}" href="https://wa.me/${esc(num)}?text=${t}" target="_blank" rel="noopener" title="Trimite memento pe WhatsApp">WhatsApp${done}</a><a class="btn ghost small" data-remind="${esc(b.id)}" href="sms:+${esc(num)}${isIOSdev?"&":"?"}body=${t}" title="Trimite memento prin SMS">SMS</a>`}
-$("list").addEventListener("click",e=>{const r=e.target.closest("[data-remind]");if(!r)return;reminded[r.dataset.remind]=Date.now();try{localStorage.setItem("bcg_reminded",JSON.stringify(reminded))}catch(err){}setTimeout(renderAgenda,500)});
+function remindBtns(b){const num=intlPhone(b.phone);if(num.replace(/\D/g,"").length<9)return "";const lg=bLang(b);const t=encodeURIComponent(reminderText(b,lg));const done=reminded[b.id]?" ✓":"";
+ return `<button type="button" class="btn ghost small lng" data-lng="${esc(b.id)}" title="Limba mesajului (apasă ca să schimbi)">${flag(lg)}</button><a class="btn small wa" data-remind="${esc(b.id)}" href="https://wa.me/${esc(num)}?text=${t}" target="_blank" rel="noopener" title="Trimite memento pe WhatsApp">WhatsApp${done}</a><a class="btn ghost small" data-remind="${esc(b.id)}" href="sms:+${esc(num)}${isIOSdev?"&":"?"}body=${t}" title="Trimite memento prin SMS">SMS</a>`}
+$("list").addEventListener("click",e=>{const g=e.target.closest("[data-lng]");if(g){const b=st.bookings.find(x=>x.id===g.dataset.lng);if(b){msgLang[b.id]=bLang(b)==="en"?"ro":"en";try{localStorage.setItem("bcg_msglang",JSON.stringify(msgLang))}catch(err){}renderAgenda()}return}
+ const r=e.target.closest("[data-remind]");if(!r)return;reminded[r.dataset.remind]=Date.now();try{localStorage.setItem("bcg_reminded",JSON.stringify(reminded))}catch(err){}setTimeout(renderAgenda,500)});
 $("days").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;st.day=b.dataset.d;renderAgenda()};
 $("list").onclick=async e=>{const c=e.target.closest("[data-cancel]"),u=e.target.closest("[data-unblock]");
  if(c){const b=st.bookings.find(x=>x.id===c.dataset.cancel);if(c.dataset.sure!=="1"){c.dataset.sure="1";c.textContent="Sigur? Apasă iar";setTimeout(()=>{c.dataset.sure="";c.textContent="Anulează"},4000);return}
@@ -487,15 +505,19 @@ $("tgTest").onclick=async()=>{try{await api("telegram/test",{});say("tgMsg","Mes
 
 // ---------- carduri de fidelitate ----------
 let cm=null;
-const cardUrl=c=>location.origin+"/card?id="+encodeURIComponent(c.id);
-function cardMsg(c){const first=String(c.name).trim().split(/\s+/)[0];
+let cmLang="ro";
+const cardUrl=(c,lang)=>location.origin+"/card?id="+encodeURIComponent(c.id)+(lang==="en"?"&lang=en":"");
+function cardMsg(c,lang){const first=firstName(c.name);
+ if(lang==="en")return `Hi, ${first}! Here's your Better Call Gașcu loyalty card 💈\n${cardUrl(c,"en")}\nYou have ${c.stamps} of ${c.goal} stamps. After ${c.goal} haircuts, the next one is FREE!\nAdd it to your home screen so you always have it with you.`;
  return `Salut, ${first}! Acesta e cardul tău de fidelitate Better Call Gașcu 💈\n${cardUrl(c)}\nAi ${c.stamps} din ${c.goal} buline. La ${c.goal} tunsuri, următorul e GRATUIT!\nPune-l pe ecranul telefonului ca să-l ai mereu la tine.`}
 function dotsHtml(c){let h="";for(let i=1;i<=c.goal;i++){const on=i<=c.stamps,last=i===c.goal;h+=`<span class="${on?"on":""} ${last?"free":""}">${on?"✓":(last?"gratis":i)}</span>`}return h}
-function openCard(c,isNew){cm=c;$("cardModal").hidden=false;$("cmNew").hidden=!isNew;$("cmName").textContent=c.name;$("cmPhone").textContent=c.phone+" · "+c.visits+" vizite"+(c.rewards?` · ${c.rewards===1?"1 tuns gratuit folosit":c.rewards+" tunsuri gratuite folosite"}`:"");
+function cardShare(){const c=cm;if(!c)return;const num=intlPhone(c.phone),t=encodeURIComponent(cardMsg(c,cmLang));$("cmWa").href=`https://wa.me/${num}?text=${t}`;$("cmSms").href=`sms:+${num}${isIOSdev?"&":"?"}body=${t}`;
+ document.querySelectorAll("#cmLang [data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===cmLang))}
+function openCard(c,isNew){if(!cm||cm.id!==c.id)cmLang=c.lang==="en"?"en":"ro";cm=c;$("cardModal").hidden=false;$("cmNew").hidden=!isNew;$("cmName").textContent=c.name;$("cmPhone").textContent=c.phone+" · "+c.visits+(c.visits===1?" vizită":" vizite")+(c.rewards?` · ${c.rewards===1?"1 tuns gratuit folosit":c.rewards+" tunsuri gratuite folosite"}`:"");
  $("cmDots").style.gridTemplateColumns=`repeat(${c.goal<=10?5:6},minmax(0,1fr))`;$("cmDots").innerHTML=dotsHtml(c);
  $("cmState").textContent=c.ready?"🎉 Card complet: tunsul ăsta e GRATUIT.":`${c.stamps} din ${c.goal} buline · mai are ${c.goal-c.stamps}`;
  $("cmPin").hidden=!c.hasPin;$("cmStamp").hidden=c.ready;$("cmRedeem").hidden=!c.ready;$("cmUndo").disabled=c.stamps<1;
- const num=intlPhone(c.phone),t=encodeURIComponent(cardMsg(c));$("cmWa").href=`https://wa.me/${num}?text=${t}`;$("cmSms").href=`sms:+${num}${isIOSdev?"&":"?"}body=${t}`;
+ cardShare();
  try{const q=qrcode(0,"M");q.addData(cardUrl(c));q.make();$("cmQr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}
  say("cmMsg","")}
 function closeCard(){$("cardModal").hidden=true;cm=null;loadCards();load().catch(()=>{})}
@@ -507,7 +529,8 @@ $("cmPin").onclick=()=>cardAct("cards/resetpin",{id:cm.id},"PIN resetat. Clientu
 $("cmUndo").onclick=()=>cardAct("cards/undo",{id:cm.id},"Ultima bulină a fost anulată.");
 $("cmDel").onclick=async()=>{const b=$("cmDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sigur? Apasă iar";setTimeout(()=>{b.dataset.sure="";b.textContent="Șterge cardul"},4000);return}
  try{await api("cards/delete",{id:cm.id});closeCard()}catch(err){say("cmMsg",err.message,"err")}};
-$("cmCopy").onclick=async()=>{try{await navigator.clipboard.writeText(cardUrl(cm));say("cmMsg","Link copiat.","ok")}catch(e){say("cmMsg",cardUrl(cm),"ok")}};
+$("cmCopy").onclick=async()=>{try{await navigator.clipboard.writeText(cardUrl(cm,cmLang));say("cmMsg","Link copiat.","ok")}catch(e){say("cmMsg",cardUrl(cm,cmLang),"ok")}};
+$("cmLang").onclick=e=>{const b=e.target.closest("[data-l]");if(!b||!cm)return;cmLang=b.dataset.l;cm.lang=cmLang;cardShare();api("cards/lang",{id:cm.id,lang:cmLang}).catch(()=>{})};
 $("list").addEventListener("click",async e=>{const s=e.target.closest("[data-stamp]"),v=e.target.closest("[data-card-booking]");
  if(s){s.disabled=true;try{const r=await fetch("/api/admin/cards/stamp",{method:"POST",headers:{"authorization":"Bearer "+pw,"content-type":"application/json"},body:JSON.stringify({bookingId:s.dataset.stamp})});const c=await r.json();
   if(c.id){openCard(c,c.created);if(c.error)say("cmMsg",c.error,"err");else say("cmMsg","Bulină adăugată ✓","ok")}else{s.disabled=false;alertMsg(c.error||"Eroare.")}}catch(err){s.disabled=false}}
@@ -539,7 +562,10 @@ $("clAll").onchange=loadClients;
 $("clList").onclick=e=>{const b=e.target.closest("[data-book]"),c=e.target.closest("[data-clcard]");
  if(b&&clCache[b.dataset.book])openBook(clCache[b.dataset.book]);if(c&&clCache[c.dataset.clcard])openCard(clCache[c.dataset.clcard],false)};
 // programare directă pentru un client
-const bk={c:null,svc:null,day:null,time:null};
+const bk={c:null,svc:null,day:null,time:null,lang:"ro",last:null};
+function bkLangRender(){document.querySelectorAll("#bkLang [data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===bk.lang));
+ if(bk.last){const L=bk.last;$("bkWa").href=`https://wa.me/${intlPhone(bk.c.phone)}?text=${encodeURIComponent(confirmText(bk.c.name,L.day,L.start,L.svc,bk.lang))}`;$("bkWa").textContent=bk.lang==="en"?"Trimite confirmare pe WhatsApp (EN)":"Trimite confirmare pe WhatsApp"}}
+$("bkLang").onclick=e=>{const b=e.target.closest("[data-l]");if(!b)return;bk.lang=b.dataset.l;if(bk.c){bk.c.lang=bk.lang;api("cards/lang",{id:bk.c.id,lang:bk.lang}).catch(()=>{})}bkLangRender()};
 function bkBusy(day){return [...st.bookings.filter(b=>b.day===day&&b.status==="ok").map(b=>[b.start,b.end]),...st.blocks.filter(b=>b.day===day).map(b=>[b.start,b.end])]}
 function bkSlots(day,m){const h=st.cfg.hours[wd(day)];if(!h)return[];const out=[];for(let x=h[0]*60;x+m<=h[1]*60;x+=st.cfg.step||20)out.push(x);return out}
 function bkRender(){const svc=st.cfg.services.find(x=>x.id===bk.svc)||st.cfg.services[0];
@@ -549,7 +575,7 @@ function bkRender(){const svc=st.cfg.services.find(x=>x.id===bk.svc)||st.cfg.ser
  $("bkSlots").innerHTML=list.length?list.map(x=>{const past=bk.day===st.now.day&&x<=st.now.min,taken=busy.some(([a,b])=>a<x+svc.m&&x<b);return `<button type="button" data-bt="${x}" aria-pressed="${x===bk.time}" ${past||taken?"disabled":""}>${hm(x)}</button>`}).join(""):`<p class="note">Închis în ziua asta.</p>`;
  if(bk.time!=null&&!list.includes(bk.time))bk.time=null;
  $("bkGo").disabled=bk.time==null;$("bkGo").textContent=bk.time!=null?`Programează ${pretty(bk.day).toLowerCase()}, ${hm(bk.time)}`:"Alege ora"}
-function openBook(c){bk.c=c;bk.svc=st.cfg.services[0].id;bk.time=null;
+function openBook(c){bk.c=c;bk.svc=st.cfg.services[0].id;bk.time=null;bk.last=null;bk.lang=c.lang==="en"?"en":"ro";bkLangRender();
  bk.day=(()=>{for(let i=0;i<=21;i++){const v=addDays(st.now.day,i);if(st.cfg.hours[wd(v)]&&bkSlots(v,st.cfg.services[0].m).some(x=>!(v===st.now.day&&x<=st.now.min)))return v}return st.now.day})();
  $("bkTitle").textContent=c.name;$("bkPhone").textContent=c.phone;$("bkSvc").innerHTML=st.cfg.services.map(x=>`<option value="${esc(x.id)}">${esc(x.n)} · ${esc(x.p)} lei · ${esc(x.m)} min</option>`).join("");
  $("bkSvc").value=bk.svc;$("bkDone").hidden=true;say("bkMsg","");$("bkModal").hidden=false;bkRender()}
@@ -558,10 +584,9 @@ $("bkDays").onclick=e=>{const b=e.target.closest("[data-bd]");if(!b)return;bk.da
 $("bkSlots").onclick=e=>{const b=e.target.closest("[data-bt]");if(!b||b.disabled)return;bk.time=Number(b.dataset.bt);bkRender()};
 $("bkClose").onclick=()=>{$("bkModal").hidden=true;loadClients()};$("bkModal").onclick=e=>{if(e.target===$("bkModal")){$("bkModal").hidden=true;loadClients()}};
 $("bkGo").onclick=async()=>{const c=bk.c,svc=st.cfg.services.find(x=>x.id===bk.svc);$("bkGo").disabled=true;
- try{await api("add",{svc:bk.svc,day:bk.day,time:hm(bk.time),name:c.name,phone:c.phone});
+ try{await api("add",{svc:bk.svc,day:bk.day,time:hm(bk.time),name:c.name,phone:c.phone,lang:bk.lang});
   say("bkMsg",`Gata: ${c.name}, ${pretty(bk.day).toLowerCase()}, ${hm(bk.time)} ✓`,"ok");
-  const first=String(c.name).trim().split(/\s+/)[0];const t=encodeURIComponent(`Salut, ${first}! Te-am programat ${whenText(bk.day)}, la ${hm(bk.time)} (${svc.n}), la Better Call Gașcu. Te aștept! 💈`);
-  $("bkWa").href=`https://wa.me/${intlPhone(c.phone)}?text=${t}`;$("bkDone").hidden=false;bk.time=null;await load();bkRender()}
+  bk.last={day:bk.day,start:bk.time,svc:bk.svc};bkLangRender();$("bkDone").hidden=false;bk.time=null;await load();bkRender()}
  catch(err){say("bkMsg",err.message,"err");$("bkGo").disabled=false}};
 
 async function start(){$("loginView").hidden=true;$("app").hidden=false;refreshPush();

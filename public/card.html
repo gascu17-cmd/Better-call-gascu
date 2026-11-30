@@ -130,7 +130,7 @@ input.pin{width:7.5em;font:20px "Work Sans";letter-spacing:.4em;text-align:cente
 (()=>{
 const $=id=>document.getElementById(id);
 const MN_RO=["ian","feb","mar","apr","mai","iun","iul","aug","sep","oct","nov","dec"],MN_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-let L="ro";try{L=localStorage.getItem("bcg_lang")||"ro"}catch(e){}
+let L="ro";try{const ql=new URLSearchParams(location.search).get("lang");L=localStorage.getItem("bcg_lang")||(ql==="en"?"en":"ro");if(ql&&!localStorage.getItem("bcg_lang"))localStorage.setItem("bcg_lang",L)}catch(e){}
 const tr=(ro,en)=>L==="en"?en:ro;
 const EN={"CARD DE FIDELITATE":"LOYALTY CARD","🎉 Tuns gratuit!":"🎉 Free haircut!","Ai strâns toate bulinele. Următorul tuns e din partea casei.":"You've collected all the stamps. Your next haircut is on the house.",
 "Arată codul la frizer":"Show this code to your barber","Gașcu îl scanează când vii la tuns și îți pune bulina. O vezi apărând aici pe loc.":"Gașcu scans it when you come in and adds your stamp. You'll see it appear here right away.",
@@ -186,7 +186,7 @@ async function load(){
  }catch(e){if(!last){$("err").hidden=false}}}
 
 $("claimF").onsubmit=async e=>{e.preventDefault();const m=$("claimMsg");
- try{const r=await fetch("/api/account/claim",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({cardId:id,pin:$("claimPin").value})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Eroare.");
+ try{const r=await fetch("/api/account/claim",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({cardId:id,pin:$("claimPin").value,lang:L})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Eroare.");
   try{localStorage.setItem("bcg_session",j.token);localStorage.setItem("bcg_me",JSON.stringify({name:j.account.name,phone:j.account.phone}))}catch(x){}
   claimed=true;$("claimF").hidden=true;m.style.color="#7ff0a8";m.innerHTML=tr('Gata, ai cont! <a href="/#book" style="color:#fff">Programează-te acum →</a>','Done, you have an account! <a href="/#book" style="color:#fff">Book now →</a>')}
  catch(err){m.style.color="#ff8f99";const E={"Cardul ăsta are deja cont. Intră cu PIN-ul pe site.":"This card already has an account. Log in with your PIN on the website.","PIN-ul trebuie să aibă exact 4 cifre.":"The PIN must be exactly 4 digits.","Cardul nu a fost găsit.":"Card not found."};m.textContent=L==="en"&&E[err.message]?E[err.message]:err.message}};

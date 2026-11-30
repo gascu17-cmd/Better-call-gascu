@@ -429,7 +429,7 @@ $("form").onsubmit=async ev=>{ev.preventDefault();
  if(name.length<2||phone.replace(/\D/g,"").length<9){say(tr("Scrie numele și un număr de telefon valid.","Please enter your name and a valid phone number."),"err");return}
  if(!st.time){say(tr("Alege o oră.","Pick a time."),"err");return}
  $("confirm").disabled=true;say(tr("Se rezervă…","Booking…"));
- try{const r=await api("/api/book",{svc:st.svc,day:st.day,time:st.time,name,phone});
+ try{const r=await api("/api/book",{svc:st.svc,day:st.day,time:st.time,name,phone,lang:L});
   mine.push({id:r.id,code:r.code,day:r.day,start:r.start,end:r.end,service:r.service,svc:r.svc,status:"ok"});store.set(mine.map(({id,code})=>({id,code})));
   try{localStorage.setItem("bcg_me",JSON.stringify({name,phone}))}catch(e){}
   say(tr(`Gata! Te aștept ${pretty(r.day).toLowerCase()}, la ${hm(r.start)}.`,`Done! See you on ${pretty(r.day)} at ${hm(r.start)}.`),"ok");showCal(mine[mine.length-1]);st.time=null;await refresh();
@@ -466,13 +466,13 @@ document.addEventListener("click",e=>{const a=e.target.closest('a[href="#cont"]'
 $("acctClose").onclick=closeAcct;$("acctModal").onclick=e=>{if(e.target===$("acctModal"))closeAcct()};
 $("aBook").onclick=()=>closeAcct();
 async function doAuth(path,data,msgId){try{const r=await api(path,data);setSession(r.token);useAccount(r.account);return true}catch(e){say2(msgId,e.message,"err");return false}}
-$("loginF").onsubmit=async e=>{e.preventDefault();if(await doAuth("/api/account/login",{phone:$("lPhone").value,pin:$("lPin").value},"acctMsg")){$("lPin").value="";closeAcct();say(tr("Te-ai conectat. Acum alegi doar ziua și ora.","You're logged in. Now just pick a day and time."),"ok")}};
+$("loginF").onsubmit=async e=>{e.preventDefault();if(await doAuth("/api/account/login",{phone:$("lPhone").value,pin:$("lPin").value,lang:L},"acctMsg")){$("lPin").value="";closeAcct();say(tr("Te-ai conectat. Acum alegi doar ziua și ora.","You're logged in. Now just pick a day and time."),"ok")}};
 $("signupF").onsubmit=async e=>{e.preventDefault();let cardId="";try{cardId=localStorage.getItem("bcg_card")||""}catch(x){}
- if(await doAuth("/api/account/signup",{name:$("sName").value,phone:$("sPhone").value,pin:$("sPin").value,cardId},"acctMsg")){$("sPin").value="";closeAcct();say(tr("Contul e gata! De acum alegi doar ziua și ora.","Your account is ready! From now on just pick a day and time."),"ok")}};
+ if(await doAuth("/api/account/signup",{name:$("sName").value,phone:$("sPhone").value,pin:$("sPin").value,cardId,lang:L},"acctMsg")){$("sPin").value="";closeAcct();say(tr("Contul e gata! De acum alegi doar ziua și ora.","Your account is ready! From now on just pick a day and time."),"ok")}};
 $("offerNo").onclick=()=>{$("acctOffer").hidden=true;try{localStorage.setItem("bcg_nooffer","1")}catch(e){}};
 $("offerGo").onclick=async()=>{let cardId="";try{cardId=localStorage.getItem("bcg_card")||""}catch(x){}
  let p={};try{p=JSON.parse(localStorage.getItem("bcg_me")||"{}")}catch(x){}
- if(await doAuth("/api/account/signup",{name:p.name||$("name").value,phone:p.phone||$("phone").value,pin:$("offerPin").value,cardId},"offerMsg")){$("acctOffer").hidden=true;say(tr("Contul e gata! Data viitoare alegi doar ziua și ora.","Your account is ready! Next time just pick a day and time."),"ok")}};
+ if(await doAuth("/api/account/signup",{name:p.name||$("name").value,phone:p.phone||$("phone").value,pin:$("offerPin").value,cardId,lang:L},"offerMsg")){$("acctOffer").hidden=true;say(tr("Contul e gata! Data viitoare alegi doar ziua și ora.","Your account is ready! Next time just pick a day and time."),"ok")}};
 async function logout(){try{await api("/api/account/logout",{})}catch(e){}setSession("");acct=null;mine=[];store.set([]);try{localStorage.removeItem("bcg_me")}catch(e){}$("name").value="";$("phone").value="";renderAccount();renderMine();closeAcct()}
 $("aOut").onclick=logout;$("whoOut").onclick=e=>{e.preventDefault();logout()};
 $("aList").onclick=async e=>{const b=e.target.closest("[data-acancel]");if(!b)return;const it=acct.upcoming.find(x=>x.id===b.dataset.acancel);if(!it)return;
