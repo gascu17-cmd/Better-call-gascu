@@ -17,6 +17,7 @@ const DEFAULTS = {
   hours: { 0: null, 1: [13, 19], 2: [13, 19], 3: [13, 19], 4: [13, 19], 5: [13, 19], 6: [13, 19] },
   step: 20,
   daysAhead: 21,
+  loyaltyGoal: 10, // buline pe card; după ele, următorul tuns e gratuit
   phone: "0747 754 936",
   address: "",
 };
@@ -24,6 +25,10 @@ const DEFAULTS = {
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS bookings (id TEXT PRIMARY KEY, code TEXT NOT NULL, day TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL, service TEXT NOT NULL, service_name TEXT NOT NULL, price INTEGER NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, created TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'ok')`,
   `CREATE INDEX IF NOT EXISTS bookings_day ON bookings(day, status)`,
+  `CREATE TABLE IF NOT EXISTS cards (id TEXT PRIMARY KEY, phone_key TEXT UNIQUE, name TEXT NOT NULL, phone TEXT NOT NULL, stamps INTEGER NOT NULL DEFAULT 0, visits INTEGER NOT NULL DEFAULT 0, rewards INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, updated TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS card_log (id TEXT PRIMARY KEY, card_id TEXT NOT NULL, ts TEXT NOT NULL, kind TEXT NOT NULL, booking_id TEXT)`,
+  `CREATE INDEX IF NOT EXISTS card_log_card ON card_log(card_id, ts)`,
+  `CREATE INDEX IF NOT EXISTS card_log_booking ON card_log(booking_id)`,
   `CREATE TABLE IF NOT EXISTS blocks (id TEXT PRIMARY KEY, day TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL, note TEXT)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, label TEXT, created TEXT NOT NULL)`,
@@ -278,6 +283,126 @@ async function ics(req, env, url) {
   });
 }
 
+// ---- carduri de fidelitate ----
+const phoneKey = (p) => String(p || "").replace(/\D/g, "").slice(-9);
+async function cardView(db, row) {
+  const cfg = await getConfig(db);
+  return { id: row.id, name: row.name, phone: row.phone, stamps: row.stamps, goal: cfg.loyaltyGoal, visits: row.visits, rewards: row.rewards, ready: row.stamps >= cfg.loyaltyGoal, updated: row.updated };
+}
+async function publicCard(env, url) {
+  const id = url.searchParams.get("id") || "";
+  const row = id.length >= 10 ? await env.DB.prepare("SELECT * FROM cards WHERE id = ?").bind(id).first() : null;
+  if (!row) return err("Cardul nu a fost găsit.", 404);
+  const v = await cardView(env.DB, row);
+  const log = (await env.DB.prepare("SELECT ts, kind FROM card_log WHERE card_id = ? ORDER BY ts DESC LIMIT 12").bind(row.id).all()).results;
+  const cfg = await getConfig(env.DB);
+  return json({ name: v.name, stamps: v.stamps, goal: v.goal, visits: v.visits, rewards: v.rewards, ready: v.ready, log, phone: cfg.phone });
+}
+async function findOrCreateCard(db, name, phone) {
+  const key = phoneKey(phone);
+  if (key.length < 9) return null;
+  let row = await db.prepare("SELECT * FROM cards WHERE phone_key = ?").bind(key).first();
+  if (row) return { row, created: false };
+  const now = new Date().toISOString();
+  await db.prepare("INSERT OR IGNORE INTO cards (id, phone_key, name, phone, created, updated) VALUES (?, ?, ?, ?, ?, ?)").bind(rid(16), key, clean(name, 60) || "Client", clean(phone, 20), now, now).run();
+  row = await db.prepare("SELECT * FROM cards WHERE phone_key = ?").bind(key).first();
+  return { row, created: true };
+}
+async function stampCard(db, row, bookingId) {
+  const cfg = await getConfig(db);
+  if (row.stamps >= cfg.loyaltyGoal) return { error: "Cardul e plin. Folosește întâi tunsul gratuit." };
+  const now = new Date().toISOString();
+  await db.batch([
+    db.prepare("UPDATE cards SET stamps = stamps + 1, visits = visits + 1, updated = ? WHERE id = ?").bind(now, row.id),
+    db.prepare("INSERT INTO card_log (id, card_id, ts, kind, booking_id) VALUES (?, ?, ?, 'stamp', ?)").bind(rid(12), row.id, now, bookingId || null),
+  ]);
+  return { row: await db.prepare("SELECT * FROM cards WHERE id = ?").bind(row.id).first() };
+}
+async function adminCards(req, env, p, url) {
+  const db = env.DB;
+  const one = async (id) => db.prepare("SELECT * FROM cards WHERE id = ?").bind(String(id || "")).first();
+  if (p === "/cards" && req.method === "GET") {
+    const q = (url.searchParams.get("q") || "").trim();
+    const digits = q.replace(/\D/g, "");
+    const rows = q
+      ? (await db.prepare("SELECT * FROM cards WHERE name LIKE ?1 OR (?2 <> '' AND phone_key LIKE ?3) ORDER BY updated DESC LIMIT 100").bind(`%${q}%`, digits, `%${digits}%`).all()).results
+      : (await db.prepare("SELECT * FROM cards ORDER BY updated DESC LIMIT 100").all()).results;
+    const total = await db.prepare("SELECT COUNT(*) AS n FROM cards").first();
+    return json({ cards: await Promise.all(rows.map((r) => cardView(db, r))), total: total ? total.n : 0 });
+  }
+  if (p === "/cards/one" && req.method === "GET") {
+    const row = await one(url.searchParams.get("id"));
+    return row ? json(await cardView(db, row)) : err("Cardul nu a fost găsit.", 404);
+  }
+  if (p === "/cards/new" && req.method === "POST") {
+    const b = await body(req);
+    if (clean(b.name, 60).length < 2) return err("Scrie numele clientului.");
+    const r = await findOrCreateCard(db, b.name, b.phone);
+    if (!r) return err("Scrie un număr de telefon valid.");
+    return json({ ...(await cardView(db, r.row)), created: r.created });
+  }
+  if (p === "/cards/stamp" && req.method === "POST") {
+    const b = await body(req);
+    let row, created = false;
+    if (b.bookingId) {
+      const bk = await db.prepare("SELECT * FROM bookings WHERE id = ?").bind(String(b.bookingId)).first();
+      if (!bk) return err("Programarea nu există.", 404);
+      if (await db.prepare("SELECT 1 FROM card_log WHERE booking_id = ? AND kind = 'stamp'").bind(bk.id).first()) return err("Programarea asta are deja bulina pusă.", 409);
+      const r = await findOrCreateCard(db, bk.name, bk.phone);
+      if (!r) return err("Clientul nu are un număr de telefon valid.");
+      row = r.row; created = r.created;
+    } else {
+      row = await one(b.id);
+      if (!row) return err("Cardul nu a fost găsit.", 404);
+    }
+    const res = await stampCard(db, row, b.bookingId);
+    if (res.error) return json({ ...(await cardView(db, row)), created, error: res.error }, 409);
+    return json({ ...(await cardView(db, res.row)), created });
+  }
+  if (p === "/cards/undo" && req.method === "POST") {
+    const b = await body(req);
+    const row = await one(b.id);
+    if (!row) return err("Cardul nu a fost găsit.", 404);
+    const last = await db.prepare("SELECT id FROM card_log WHERE card_id = ? AND kind = 'stamp' ORDER BY ts DESC LIMIT 1").bind(row.id).first();
+    if (!last || row.stamps <= 0) return err("Nu e nicio bulină de anulat.");
+    await db.batch([
+      db.prepare("DELETE FROM card_log WHERE id = ?").bind(last.id),
+      db.prepare("UPDATE cards SET stamps = MAX(0, stamps - 1), visits = MAX(0, visits - 1), updated = ? WHERE id = ?").bind(new Date().toISOString(), row.id),
+    ]);
+    return json(await cardView(db, await one(row.id)));
+  }
+  if (p === "/cards/redeem" && req.method === "POST") {
+    const b = await body(req);
+    const row = await one(b.id);
+    if (!row) return err("Cardul nu a fost găsit.", 404);
+    const cfg = await getConfig(db);
+    if (row.stamps < cfg.loyaltyGoal) { const n = cfg.loyaltyGoal - row.stamps; return err(`Mai are nevoie de ${n === 1 ? "o bulină" : n + (n >= 20 ? " de" : "") + " buline"}.`); }
+    const now = new Date().toISOString();
+    await db.batch([
+      db.prepare("UPDATE cards SET stamps = 0, rewards = rewards + 1, updated = ? WHERE id = ?").bind(now, row.id),
+      db.prepare("INSERT INTO card_log (id, card_id, ts, kind) VALUES (?, ?, ?, 'reward')").bind(rid(12), row.id, now),
+    ]);
+    return json(await cardView(db, await one(row.id)));
+  }
+  if (p === "/cards/edit" && req.method === "POST") {
+    const b = await body(req);
+    const row = await one(b.id);
+    if (!row) return err("Cardul nu a fost găsit.", 404);
+    const name = clean(b.name, 60) || row.name;
+    await db.prepare("UPDATE cards SET name = ?, updated = ? WHERE id = ?").bind(name, new Date().toISOString(), row.id).run();
+    return json(await cardView(db, await one(row.id)));
+  }
+  if (p === "/cards/delete" && req.method === "POST") {
+    const b = await body(req);
+    await db.batch([
+      db.prepare("DELETE FROM card_log WHERE card_id = ?").bind(String(b.id || "")),
+      db.prepare("DELETE FROM cards WHERE id = ?").bind(String(b.id || "")),
+    ]);
+    return json({ ok: true });
+  }
+  return null;
+}
+
 async function clientStatus(req, env) {
   const b = await body(req);
   const list = Array.isArray(b.items) ? b.items.slice(0, 20) : [];
@@ -294,10 +419,11 @@ async function admin(req, env, url) {
   const db = env.DB;
   const p = url.pathname.replace("/api/admin", "");
   if (p === "/login") return json({ ok: true });
+  if (p.startsWith("/cards")) { const r = await adminCards(req, env, p, url); if (r) return r; }
   if (p === "/bookings" && req.method === "GET") {
     const from = url.searchParams.get("from"), to = url.searchParams.get("to");
     if (!DAY_RE.test(from || "") || !DAY_RE.test(to || "")) return err("Interval invalid.");
-    const b = await db.prepare("SELECT id, day, start, end, service_name, price, name, phone, created, status FROM bookings WHERE day >= ? AND day <= ? ORDER BY day, start").bind(from, to).all();
+    const b = await db.prepare("SELECT id, day, start, end, service_name, price, name, phone, created, status, EXISTS(SELECT 1 FROM card_log l WHERE l.booking_id = bookings.id AND l.kind = 'stamp') AS stamped FROM bookings WHERE day >= ? AND day <= ? ORDER BY day, start").bind(from, to).all();
     const k = await db.prepare("SELECT * FROM blocks WHERE day >= ? AND day <= ? ORDER BY day, start").bind(from, to).all();
     return json({ bookings: b.results, blocks: k.results, now: nowRO() });
   }
@@ -347,7 +473,8 @@ async function admin(req, env, url) {
       const h = b.hours ? b.hours[d] : cur.hours[d];
       hours[d] = Array.isArray(h) && h[1] > h[0] && h[0] >= 0 && h[1] <= 24 ? [Math.round(h[0]), Math.round(h[1])] : null;
     }
-    const next = { services, hours, step: cur.step, daysAhead: cur.daysAhead, phone: clean(b.phone ?? cur.phone, 30), address: clean(b.address ?? cur.address, 120) };
+    const goal = Math.round(Number(b.loyaltyGoal ?? cur.loyaltyGoal));
+    const next = { services, hours, step: cur.step, daysAhead: cur.daysAhead, loyaltyGoal: goal >= 3 && goal <= 30 ? goal : cur.loyaltyGoal, phone: clean(b.phone ?? cur.phone, 30), address: clean(b.address ?? cur.address, 120) };
     await setSetting(db, "config", next);
     return json(next);
   }
@@ -437,6 +564,7 @@ export default {
       if (url.pathname === "/api/cancel" && req.method === "POST") return await cancelByClient(req, env, ctx);
       if (url.pathname === "/api/mine" && req.method === "POST") return await clientStatus(req, env);
       if (url.pathname === "/api/ics" && req.method === "GET") return await ics(req, env, url);
+      if (url.pathname === "/api/card" && req.method === "GET") return await publicCard(env, url);
       if (url.pathname === "/api/setup" && req.method === "GET") return json({ needed: await setupNeeded(env) });
       if (url.pathname === "/api/setup" && req.method === "POST") {
         if (!(await setupNeeded(env))) return err("Parola e deja setată.", 409);

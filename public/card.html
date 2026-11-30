@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Card fidelitate · Better Call Gașcu</title>
+<meta name="theme-color" content="#12060c">
+<link rel="icon" href="/logo.jpg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Card Gașcu">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#12060c;--bg2:#1c0a14;--card:#241019;--ink:#fff3f8;--mut:#d6a9bf;--pink:#ff2d8a;--pink2:#ff8cc0;--gold:#f2c94c;--line:#3d1a2b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:480px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.disp{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.02;margin:0}
+a{color:inherit}
+.loy{position:relative;border-radius:24px;padding:20px 20px 18px;overflow:hidden;color:#fff;
+ background:linear-gradient(135deg,#ff2d8a 0%,#d4166e 55%,#8f0b4a 100%);box-shadow:0 18px 50px rgba(255,45,138,.35),0 0 0 1px rgba(255,255,255,.15) inset}
+.loy::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.07) 0 14px,transparent 14px 40px);pointer-events:none}
+.loy::after{content:"";position:absolute;top:-40%;left:-30%;width:80%;height:120%;background:radial-gradient(closest-side,rgba(255,255,255,.22),transparent);transform:rotate(-20deg);pointer-events:none}
+.top{position:relative;display:flex;align-items:center;gap:12px}
+.top img{width:52px;height:52px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 3px rgba(0,0,0,.15)}
+.brand{font-size:24px}
+.kind{font-size:12px;font-weight:700;letter-spacing:.04em;opacity:.9}
+.who{position:relative;margin:18px 0 14px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.who .n{font:30px Anton,sans-serif;text-transform:uppercase;line-height:1}
+.who .c{font:34px Anton,sans-serif;white-space:nowrap}
+.who .c small{font-size:18px;opacity:.85}
+.dots{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.dot{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;border:2px dashed rgba(255,255,255,.65);font:700 14px "Work Sans";color:rgba(255,255,255,.75)}
+.dot.on{border:0;background:#fff;color:var(--pink);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.dot.on svg{width:58%;height:58%}
+.dot.free{border:2px solid var(--gold);color:var(--gold);font:12px Anton,sans-serif;text-transform:uppercase;text-align:center;line-height:1.05;background:rgba(0,0,0,.18)}
+.dot.free.on{background:var(--gold);color:#3a2400}
+.dot.pop{animation:pop .9s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.foot{position:relative;margin-top:14px;font-weight:600;font-size:15px}
+.ready{margin-top:16px;border-radius:18px;padding:16px;background:var(--gold);color:#2a1a00;text-align:center;font-weight:700}
+.ready .disp{font-size:30px;color:#2a1a00}
+.panel{margin-top:16px;background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:18px}
+.qr{display:flex;gap:16px;align-items:center}
+.qr .code{flex:0 0 132px;height:132px;background:#fff;border-radius:14px;padding:8px}
+.qr .code svg{width:100%;height:100%;display:block}
+.qr p{margin:0}
+h2{font:22px Anton,sans-serif;text-transform:uppercase;margin:0 0 8px}
+ol{margin:6px 0 0;padding-left:20px}
+ol li{margin-bottom:6px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 16px;border-radius:999px;border:2px solid var(--pink);background:var(--pink);color:#fff;font:700 16px "Work Sans";text-decoration:none;text-align:center}
+.btn.ghost{background:transparent}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hist li:last-child{border-bottom:0}
+.note{font-size:13px;color:var(--mut)}
+.err{text-align:center;padding:40px 10px}
+@media(prefers-reduced-motion:reduce){.dot.pop{animation:none}}
+@media(max-width:360px){.qr{flex-direction:column;text-align:center}.who .n{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div id="view" hidden>
+  <div class="loy" id="loy">
+   <div class="top"><img src="/logo.jpg" alt=""><div><div class="disp brand">Better Call Gașcu</div><div class="kind">CARD DE FIDELITATE</div></div></div>
+   <div class="who"><span class="n" id="cname"></span><span class="c"><span id="ccount">0</span><small> / <span id="cgoal">10</span></small></span></div>
+   <div class="dots" id="dots"></div>
+   <div class="foot" id="cfoot"></div>
+  </div>
+  <div class="ready" id="ready" hidden><div class="disp">🎉 Tuns gratuit!</div>Ai strâns toate bulinele. Următorul tuns e din partea casei.</div>
+
+  <div class="panel">
+   <div class="qr"><div class="code" id="qr"></div><div><h2>Arată codul la frizer</h2><p>Gașcu îl scanează când vii la tuns și îți pune bulina. O vezi apărând aici pe loc.</p></div></div>
+  </div>
+
+  <div class="panel" id="install">
+   <h2>Ține cardul mereu la tine</h2>
+   <div id="instIOS">
+    <ol>
+     <li>Apasă butonul <b>Share</b> din Safari (pătratul cu săgeată în sus).</li>
+     <li>Alege <b>Add to Home Screen</b> („Adaugă pe ecranul principal”).</li>
+     <li>Apasă <b>Add</b>. Cardul apare pe ecran, ca o aplicație.</li>
+    </ol>
+   </div>
+   <div id="instAndroid" hidden>
+    <ol>
+     <li>Apasă cele trei puncte <b>⋮</b> din Chrome, sus în dreapta.</li>
+     <li>Alege <b>Adaugă pe ecranul de pornire</b>.</li>
+     <li>Confirmă. Cardul apare pe ecran, ca o aplicație.</li>
+    </ol>
+   </div>
+   <p class="note" style="margin-bottom:0">Sau salvează linkul primit pe WhatsApp. Cardul e doar al tău, nu-l trimite altcuiva.</p>
+  </div>
+
+  <div class="btns"><a class="btn" href="/#book">Programează-te</a><a class="btn ghost" id="call" href="tel:0747754936">Sună</a></div>
+
+  <div class="panel" id="histBox" hidden>
+   <h2>Vizitele tale</h2>
+   <ul class="hist" id="hist"></ul>
+  </div>
+ </div>
+
+ <div class="err" id="err" hidden>
+  <img src="/logo.jpg" alt="" style="width:90px;height:90px;border-radius:50%;box-shadow:0 0 0 3px var(--pink)">
+  <p style="font-size:18px">Cardul ăsta nu a fost găsit.</p>
+  <p class="note">Cere-i lui Gașcu linkul cardului tău.</p>
+  <a class="btn" href="/">Mergi la site</a>
+ </div>
+</div>
+
+<script src="/qrcode.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const MN=["ian","feb","mar","apr","mai","iun","iul","aug","sep","oct","nov","dec"];
+const id=new URLSearchParams(location.search).get("id")||"";
+const scissors='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>';
+let last=null;
+
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isAndroid=/Android/i.test(navigator.userAgent);
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+$("install").hidden=standalone;$("instIOS").hidden=isAndroid;$("instAndroid").hidden=!isAndroid;
+
+function drawQR(){try{const q=qrcode(0,"M");q.addData(location.origin+"/admin?stamp="+encodeURIComponent(id));q.make();$("qr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}}
+
+function render(c){
+ $("cname").textContent=c.name.split(/\s+/)[0];
+ $("ccount").textContent=c.stamps;$("cgoal").textContent=c.goal;
+ document.title="Cardul lui "+c.name.split(/\s+/)[0]+" · Better Call Gașcu";
+ const cols=c.goal<=10?5:c.goal<=12?6:Math.ceil(c.goal/2);
+ $("dots").style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+ const fresh=last&&c.stamps>last.stamps?c.stamps:0;
+ let h="";for(let i=1;i<=c.goal;i++){const on=i<=c.stamps,isLast=i===c.goal;
+  h+=`<div class="dot ${on?"on":""} ${isLast?"free":""} ${i===fresh?"pop":""}">${on?(isLast?"✓":scissors):(isLast?"Tuns<br>gratuit":i)}</div>`}
+ $("dots").innerHTML=h;
+ const left=c.goal-c.stamps;
+ $("cfoot").textContent=c.ready?"Card complet! Următorul tuns e gratuit.":left===1?"Încă un tuns și următorul e gratuit!":`Mai ai ${left} tunsuri până la unul gratuit.`;
+ $("ready").hidden=!c.ready;
+ if(c.phone){$("call").href="tel:"+c.phone.replace(/[^\d+]/g,"");$("call").textContent="📞 Sună"}
+ const log=(c.log||[]);$("histBox").hidden=!log.length;
+ $("hist").innerHTML=log.map(l=>{const d=new Date(l.ts);return `<li><span>${d.getDate()} ${MN[d.getMonth()]} ${d.getFullYear()}</span><span>${l.kind==="reward"?"🎉 Tuns gratuit":"✂️ Bulină"}</span></li>`}).join("");
+ if(fresh){try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}}
+ last=c}
+
+async function load(){
+ try{const r=await fetch("/api/card?id="+encodeURIComponent(id),{cache:"no-store"});
+  if(r.status===404){$("err").hidden=false;$("view").hidden=true;return}
+  const c=await r.json();if(!r.ok)throw 0;
+  $("view").hidden=false;$("err").hidden=true;render(c);
+  try{localStorage.setItem("bcg_card",id)}catch(e){}
+ }catch(e){if(!last){$("err").hidden=false}}}
+
+if(!id){$("err").hidden=false}else{drawQR();load();setInterval(()=>{if(!document.hidden)load()},15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()})}
+})();
+</script>
+</body>
+</html>

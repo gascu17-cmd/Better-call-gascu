@@ -136,7 +136,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 <header class="top band" style="padding-block:0"><div class="wrap">
 <nav>
  <a class="logo" href="#acasa"><img src="logo.jpg" alt="">Better Call Gașcu</a>
- <div class="links"><a href="#servicii">Prețuri</a><a href="#book">Programare</a><a href="#contact">Contact</a></div>
+ <div class="links"><a href="#servicii">Prețuri</a><a href="#book">Programare</a><a href="#contact">Contact</a><a id="myCard" href="/card" hidden style="color:var(--pink)">Cardul meu</a></div>
 </nav>
 </div></header>
 
@@ -247,6 +247,7 @@ const st={cfg:null,now:null,svc:null,day:null,time:null,busy:[],ready:false};
 const store={get(){try{return JSON.parse(localStorage.getItem("bcg_mine")||"[]")}catch(e){return[]}},set(v){try{localStorage.setItem("bcg_mine",JSON.stringify(v))}catch(e){}}};
 let mine=[];
 
+try{const cid=localStorage.getItem("bcg_card");if(cid){$("myCard").href="/card?id="+encodeURIComponent(cid);$("myCard").hidden=false}}catch(e){}
 const words=["Mid fade","Burst fade","Breton texturat","Barbă impecabilă","Prosop fierbinte","VIP","Better Call Gașcu"];
 $("tick").innerHTML=[...words,...words].map(w=>`<span>${w}</span><span style="color:#ffd1e5">✦</span>`).join("");
 

@@ -66,6 +66,29 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-col
 .note{font-size:13px;color:var(--mut)}
 .msg{min-height:1.4em;margin-top:10px;font-weight:600}
 .msg.ok{color:var(--ok)}.msg.err{color:#ff8f99}
+.modal{position:fixed;inset:0;z-index:30;background:rgba(10,3,6,.8);display:grid;place-items:end center;padding:0}
+.sheet{position:relative;width:min(560px,100%);max-height:92vh;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:22px max(18px,env(safe-area-inset-right,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+@media(min-width:640px){.modal{place-items:center}.sheet{border-radius:24px}}
+.sheet .x{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+.mdots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:330px}
+.mdots span{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font-size:13px;color:var(--mut)}
+.mdots span.on{border:0;background:var(--pink);color:#fff;font-size:18px}
+.mdots span.free{border-color:var(--gold);color:var(--gold);font-size:10px;font-weight:700;text-transform:uppercase}
+.mdots span.free.on{background:var(--gold);color:#2a1a00}
+.cmacts{display:grid;gap:10px}
+.btn.big{min-height:58px;font-size:18px;width:100%}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#2a1a00}
+.cmshare{display:flex;gap:14px;align-items:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.cmqr{flex:0 0 120px;height:120px;background:#fff;border-radius:12px;padding:7px}
+.cmqr svg{width:100%;height:100%;display:block}
+.cbar{display:flex;gap:3px;margin-top:4px}
+.cbar i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--line);display:block}
+.cbar i.on{background:var(--pink);border-color:var(--pink)}
+.cbar i.free{border-color:var(--gold)}
+.cbar i.free.on{background:var(--gold)}
+.btn.stamp{background:transparent;color:var(--ink);border-color:var(--pink)}
+.btn.stamped{background:transparent;border-color:var(--line);color:var(--mut)}
+@media(max-width:420px){.cmshare{flex-direction:column;align-items:flex-start}}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:#12060c;font-weight:700;padding:14px 20px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:10;max-width:calc(100% - 32px)}
 .login{max-width:380px;margin:12vh auto 0}
 ol li{margin-bottom:8px}
@@ -111,6 +134,7 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
 
  <div class="tabs" role="tablist">
   <button data-tab="agenda" aria-pressed="true">Agenda</button>
+  <button data-tab="cards" aria-pressed="false">Carduri fidelitate</button>
   <button data-tab="add" aria-pressed="false">Adaugă programare</button>
   <button data-tab="block" aria-pressed="false">Blochează ore</button>
   <button data-tab="settings" aria-pressed="false">Prețuri și program</button>
@@ -127,6 +151,21 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
   <h2 id="dayTitle" style="margin-top:18px"></h2>
   <ul class="list" id="list"></ul>
   <p class="note" style="margin-top:14px" id="refreshNote">Se actualizează singur la fiecare 20 de secunde.</p>
+ </section>
+
+ <section data-view="cards" hidden>
+  <div class="panel">
+   <h2>Card nou</h2>
+   <form id="cardNew" class="row">
+    <div><label for="cnName">Nume</label><input id="cnName" maxlength="60" required></div>
+    <div><label for="cnPhone">Telefon</label><input id="cnPhone" type="tel" maxlength="20" required></div>
+    <div><button class="btn" style="width:100%">Creează cardul</button></div>
+   </form>
+   <div class="msg" id="cnMsg" role="status"></div>
+   <p class="note" style="margin-bottom:0">Mai simplu: în <b>Agenda</b>, apasă <b>✂️ +1</b> la client după tuns. Cardul se face singur, după numărul de telefon. Sau scanează cu camera codul QR de pe cardul clientului.</p>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><input id="cardQ" placeholder="Caută după nume sau telefon" style="flex:1 1 220px"><span class="note" id="cardTotal"></span></div>
+  <ul class="list" id="cardList"></ul>
  </section>
 
  <section data-view="add" hidden>
@@ -179,6 +218,10 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
    <div class="panel">
     <h2>Program</h2>
     <div id="hrsRows"></div>
+   </div>
+   <div class="panel">
+    <h2>Card de fidelitate</h2>
+    <div class="row"><div><label for="cGoal">Câte buline până la tunsul gratuit</label><input id="cGoal" type="number" min="3" max="30"></div></div>
    </div>
    <div class="panel">
     <h2>Contact</h2>
@@ -234,6 +277,31 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
 </div>
 </div>
 
+<div class="modal" id="cardModal" hidden>
+ <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cmName">
+  <button class="x" id="cmClose" aria-label="Închide">✕</button>
+  <p class="note" id="cmNew" hidden style="margin:0 0 6px;color:var(--gold);font-weight:700">Card nou creat</p>
+  <h2 id="cmName" style="margin:0"></h2>
+  <p class="note" id="cmPhone" style="margin:2px 0 12px"></p>
+  <div class="mdots" id="cmDots"></div>
+  <p id="cmState" style="font-weight:700;margin:12px 0"></p>
+  <div class="msg" id="cmMsg" role="status" style="margin-top:0"></div>
+  <div class="cmacts">
+   <button class="btn big" id="cmStamp">✂️ +1 bulină</button>
+   <button class="btn big gold" id="cmRedeem" hidden>🎉 Folosește tunsul gratuit</button>
+  </div>
+  <div class="cmshare">
+   <div class="cmqr" id="cmQr"></div>
+   <div>
+    <p style="margin:0 0 8px;font-weight:700">Dă-i cardul clientului</p>
+    <p class="note" style="margin:0 0 10px">Să scaneze codul cu camera, sau trimite-i linkul:</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn small wa" id="cmWa" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost small" id="cmSms">SMS</a><button class="btn ghost small" id="cmCopy" type="button">Copiază linkul</button></div>
+   </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn ghost small" id="cmUndo">↺ Anulează ultima bulină</button><button class="btn danger small" id="cmDel">Șterge cardul</button></div>
+ </div>
+</div>
+<script src="/qrcode.js"></script>
 <script>
 (()=>{
 const DN=["Duminică","Luni","Marți","Miercuri","Joi","Vineri","Sâmbătă"];
@@ -261,7 +329,7 @@ $("logout").onclick=()=>{try{localStorage.removeItem("bcg_pw")}catch(e){}pw="";l
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;
  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
  document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab);
- if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="settings")renderCfg()};
+ if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="settings")renderCfg()};
 
 // ---------- agenda ----------
 const roDay=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -289,7 +357,7 @@ function renderAgenda(){
  const rows=[...day.map(b=>({k:"b",s:b.start,b})),...bl.map(b=>({k:"x",s:b.start,b}))].sort((a,c)=>a.s-c.s);
  $("list").innerHTML=rows.length?rows.map(({k,b})=>k==="x"
   ?`<li class="item block"><span class="t">${hm(b.start)}–${hm(b.end)}</span><span><span class="who">Blocat</span><span class="meta"> ${esc(b.note||"")}</span></span><button class="btn ghost small" data-unblock="${esc(b.id)}">Deblochează</button></li>`
-  :`<li class="item ${b.status!=="ok"?"cancelled":""} ${st.fresh&&st.fresh.has(b.id)?"new":""}"><span class="t">${hm(b.start)}–${hm(b.end)}</span><span><span class="who">${esc(b.name)}</span><br><span class="meta">${esc(b.service_name)} · ${esc(b.price)} lei · <a href="tel:${esc(String(b.phone).replace(/[^\d+]/g,""))}">${esc(b.phone)}</a>${b.status!=="ok"?" · anulată":""}</span></span>${b.status==="ok"?`<span class="acts">${remindBtns(b)}<button class="btn danger small" data-cancel="${esc(b.id)}">Anulează</button></span>`:"<span></span>"}</li>`).join("")
+  :`<li class="item ${b.status!=="ok"?"cancelled":""} ${st.fresh&&st.fresh.has(b.id)?"new":""}"><span class="t">${hm(b.start)}–${hm(b.end)}</span><span><span class="who">${esc(b.name)}</span><br><span class="meta">${esc(b.service_name)} · ${esc(b.price)} lei · <a href="tel:${esc(String(b.phone).replace(/[^\d+]/g,""))}">${esc(b.phone)}</a>${b.status!=="ok"?" · anulată":""}</span></span>${b.status==="ok"?`<span class="acts">${b.stamped?`<button class="btn small stamped" data-card-booking="${esc(b.id)}" title="Bulina e pusă. Apasă ca să vezi cardul.">✂️ ✓</button>`:`<button class="btn small stamp" data-stamp="${esc(b.id)}" title="Pune bulină pe cardul de fidelitate">✂️ +1</button>`}${remindBtns(b)}<button class="btn danger small" data-cancel="${esc(b.id)}">Anulează</button></span>`:"<span></span>"}</li>`).join("")
   :`<li class="empty">${st.cfg&&!st.cfg.hours[wd(st.day)]?"Zi liberă.":"Nicio programare în această zi."}</li>`;
 }
 // ---------- memento pe WhatsApp / SMS ----------
@@ -366,13 +434,13 @@ $("blockList").onclick=async e=>{const u=e.target.closest("[data-unblock]");if(!
 function svcRow(s){return `<div class="svc"><input value="${esc(s.n)}" placeholder="Nume" data-f="n" aria-label="Nume serviciu"><input class="desc" value="${esc(s.d)}" placeholder="Ce include" data-f="d" aria-label="Ce include"><input type="number" min="0" value="${esc(s.p)}" data-f="p" aria-label="Preț în lei" title="Preț (lei)"><input type="number" min="10" step="10" value="${esc(s.m)}" data-f="m" aria-label="Durata în minute" title="Durată (min)"><button class="btn danger small" type="button" data-del>Șterge</button><input type="hidden" data-f="id" value="${esc(s.id)}"></div>`}
 function renderCfg(){const c=st.cfg;$("svcRows").innerHTML=`<div class="svc note"><span>Nume</span><span class="desc">Ce include</span><span>Lei</span><span>Minute</span><span></span></div>`+c.services.map(svcRow).join("");
  $("hrsRows").innerHTML=[1,2,3,4,5,6,0].map(i=>{const h=c.hours[i];return `<div class="hrs" data-day="${i}"><b>${DN[i]}</b><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" ${h?"checked":""} style="width:auto" data-open> deschis</label><input type="number" min="0" max="23" value="${h?h[0]:13}" data-from aria-label="De la ora"><input type="number" min="1" max="24" value="${h?h[1]:19}" data-to aria-label="Până la ora"></div>`}).join("");
- $("cPhone").value=c.phone||"";$("cAddr").value=c.address||""}
+ $("cPhone").value=c.phone||"";$("cAddr").value=c.address||"";$("cGoal").value=c.loyaltyGoal||10}
 $("addSvc").onclick=()=>$("svcRows").insertAdjacentHTML("beforeend",svcRow({id:"s"+Date.now().toString(36),n:"",d:"",p:0,m:30}));
 $("svcRows").onclick=e=>{const d=e.target.closest("[data-del]");if(d)d.closest(".svc").remove()};
 $("cfgForm").onsubmit=async e=>{e.preventDefault();
  const services=[...$("svcRows").querySelectorAll(".svc")].filter(r=>r.querySelector('[data-f="n"]')).map(r=>{const o={};r.querySelectorAll("[data-f]").forEach(i=>o[i.dataset.f]=i.value);return o});
  const hours={};$("hrsRows").querySelectorAll(".hrs").forEach(r=>{hours[r.dataset.day]=r.querySelector("[data-open]").checked?[Number(r.querySelector("[data-from]").value),Number(r.querySelector("[data-to]").value)]:null});
- try{st.cfg=await api("config",{services,hours,phone:$("cPhone").value,address:$("cAddr").value});renderCfg();fillSvc();renderAgenda();say("cfgMsg","Salvat. Site-ul arată deja noile setări.","ok")}catch(err){say("cfgMsg",err.message,"err")}};
+ try{st.cfg=await api("config",{services,hours,phone:$("cPhone").value,address:$("cAddr").value,loyaltyGoal:Number($("cGoal").value)});renderCfg();fillSvc();renderAgenda();say("cfgMsg","Salvat. Site-ul arată deja noile setări.","ok")}catch(err){say("cfgMsg",err.message,"err")}};
 function fillSvc(){$("aSvc").innerHTML=st.cfg.services.map(s=>`<option value="${esc(s.id)}">${esc(s.n)} · ${esc(s.p)} lei · ${esc(s.m)} min</option>`).join("")}
 
 // ---------- telegram ----------
@@ -383,10 +451,49 @@ $("pwForm").onsubmit=async e=>{e.preventDefault();if($("nPw").value!==$("nPw2").
 $("tgConnect").onclick=async()=>{try{await api("telegram/connect",{});say("tgMsg","Conectat! Verifică Telegram.","ok");loadTg()}catch(err){say("tgMsg",err.message,"err")}};
 $("tgTest").onclick=async()=>{try{await api("telegram/test",{});say("tgMsg","Mesaj trimis.","ok")}catch(err){say("tgMsg",err.message,"err")}};
 
+// ---------- carduri de fidelitate ----------
+let cm=null;
+const cardUrl=c=>location.origin+"/card?id="+encodeURIComponent(c.id);
+function cardMsg(c){const first=String(c.name).trim().split(/\s+/)[0];
+ return `Salut, ${first}! Acesta e cardul tău de fidelitate Better Call Gașcu 💈\n${cardUrl(c)}\nAi ${c.stamps} din ${c.goal} buline. La ${c.goal} tunsuri, următorul e GRATUIT!\nPune-l pe ecranul telefonului ca să-l ai mereu la tine.`}
+function dotsHtml(c){let h="";for(let i=1;i<=c.goal;i++){const on=i<=c.stamps,last=i===c.goal;h+=`<span class="${on?"on":""} ${last?"free":""}">${on?"✓":(last?"gratis":i)}</span>`}return h}
+function openCard(c,isNew){cm=c;$("cardModal").hidden=false;$("cmNew").hidden=!isNew;$("cmName").textContent=c.name;$("cmPhone").textContent=c.phone+" · "+c.visits+" vizite"+(c.rewards?` · ${c.rewards===1?"1 tuns gratuit folosit":c.rewards+" tunsuri gratuite folosite"}`:"");
+ $("cmDots").style.gridTemplateColumns=`repeat(${c.goal<=10?5:6},minmax(0,1fr))`;$("cmDots").innerHTML=dotsHtml(c);
+ $("cmState").textContent=c.ready?"🎉 Card complet: tunsul ăsta e GRATUIT.":`${c.stamps} din ${c.goal} buline · mai are ${c.goal-c.stamps}`;
+ $("cmStamp").hidden=c.ready;$("cmRedeem").hidden=!c.ready;$("cmUndo").disabled=c.stamps<1;
+ const num=intlPhone(c.phone),t=encodeURIComponent(cardMsg(c));$("cmWa").href=`https://wa.me/${num}?text=${t}`;$("cmSms").href=`sms:+${num}${isIOSdev?"&":"?"}body=${t}`;
+ try{const q=qrcode(0,"M");q.addData(cardUrl(c));q.make();$("cmQr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}
+ say("cmMsg","")}
+function closeCard(){$("cardModal").hidden=true;cm=null;loadCards();load().catch(()=>{})}
+$("cmClose").onclick=closeCard;$("cardModal").onclick=e=>{if(e.target===$("cardModal"))closeCard()};
+async function cardAct(path,data,ok){try{const c=await api(path,data);openCard(c,false);if(ok)say("cmMsg",ok,"ok")}catch(err){say("cmMsg",err.message,"err")}}
+$("cmStamp").onclick=()=>cardAct("cards/stamp",{id:cm.id},"Bulină adăugată ✓");
+$("cmRedeem").onclick=()=>cardAct("cards/redeem",{id:cm.id},"Tuns gratuit folosit. Cardul începe de la 0.");
+$("cmUndo").onclick=()=>cardAct("cards/undo",{id:cm.id},"Ultima bulină a fost anulată.");
+$("cmDel").onclick=async()=>{const b=$("cmDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sigur? Apasă iar";setTimeout(()=>{b.dataset.sure="";b.textContent="Șterge cardul"},4000);return}
+ try{await api("cards/delete",{id:cm.id});closeCard()}catch(err){say("cmMsg",err.message,"err")}};
+$("cmCopy").onclick=async()=>{try{await navigator.clipboard.writeText(cardUrl(cm));say("cmMsg","Link copiat.","ok")}catch(e){say("cmMsg",cardUrl(cm),"ok")}};
+$("list").addEventListener("click",async e=>{const s=e.target.closest("[data-stamp]"),v=e.target.closest("[data-card-booking]");
+ if(s){s.disabled=true;try{const r=await fetch("/api/admin/cards/stamp",{method:"POST",headers:{"authorization":"Bearer "+pw,"content-type":"application/json"},body:JSON.stringify({bookingId:s.dataset.stamp})});const c=await r.json();
+  if(c.id){openCard(c,c.created);if(c.error)say("cmMsg",c.error,"err");else say("cmMsg","Bulină adăugată ✓","ok")}else{s.disabled=false;alertMsg(c.error||"Eroare.")}}catch(err){s.disabled=false}}
+ if(v){const b=st.bookings.find(x=>x.id===v.dataset.cardBooking);if(!b)return;try{const r=await api("cards?q="+encodeURIComponent(String(b.phone).replace(/\D/g,"").slice(-9)));if(r.cards[0])openCard(r.cards[0],false)}catch(err){}}});
+function alertMsg(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),5000)}
+let cardTimer=null;
+async function loadCards(){if($("cardList").closest("[data-view]").hidden)return;try{const r=await api("cards?q="+encodeURIComponent($("cardQ").value.trim()));
+ $("cardTotal").textContent=r.total+(r.total===1?" card":" carduri");
+ $("cardList").innerHTML=r.cards.length?r.cards.map(c=>`<li class="item" style="grid-template-columns:1fr auto"><span><span class="who">${esc(c.name)}</span><br><span class="meta">${esc(c.phone)} · ${c.stamps}/${c.goal}${c.ready?" · 🎉 tuns gratuit":""}</span><span class="cbar">${Array.from({length:c.goal},(_,i)=>`<i class="${i<c.stamps?"on":""} ${i===c.goal-1?"free":""}"></i>`).join("")}</span></span><button class="btn small" data-open="${esc(c.id)}">Deschide</button></li>`).join("")
+  :`<li class="empty">${$("cardQ").value?"Niciun card găsit.":"Niciun card încă. Apasă ✂️ +1 în agendă după primul tuns."}</li>`;
+ st.cardCache=Object.fromEntries(r.cards.map(c=>[c.id,c]))}catch(e){}}
+$("cardQ").oninput=()=>{clearTimeout(cardTimer);cardTimer=setTimeout(loadCards,250)};
+$("cardList").onclick=e=>{const o=e.target.closest("[data-open]");if(o&&st.cardCache[o.dataset.open])openCard(st.cardCache[o.dataset.open],false)};
+$("cardNew").onsubmit=async e=>{e.preventDefault();try{const c=await api("cards/new",{name:$("cnName").value,phone:$("cnPhone").value});$("cnName").value=$("cnPhone").value="";say("cnMsg",c.created?"Card creat.":"Clientul avea deja card.","ok");openCard(c,c.created);loadCards()}catch(err){say("cnMsg",err.message,"err")}};
+async function stampFromUrl(){const id=new URLSearchParams(location.search).get("stamp");if(!id)return;history.replaceState(null,"","/admin");
+ try{const c=await api("cards/one?id="+encodeURIComponent(id));openCard(c,false);say("cmMsg",c.ready?"Card complet: poți folosi tunsul gratuit.":"Apasă butonul ca să pui bulina.","ok")}catch(err){alertMsg("Cardul nu a fost găsit.")}}
+
 async function start(){$("loginView").hidden=true;$("app").hidden=false;refreshPush();
  st.cfg=await api("config");fillSvc();await load(true);
  $("aDay").value=st.now.day;$("bDay").value=st.now.day;
- setInterval(()=>{if(!document.hidden)load().catch(()=>{})},20000)}
+ setInterval(()=>{if(!document.hidden)load().catch(()=>{})},20000);stampFromUrl()}
 $("setupForm").onsubmit=async e=>{e.preventDefault();if($("sPw").value!==$("sPw2").value){say("setupMsg","Parolele nu sunt la fel.","err");return}
  try{const r=await fetch("/api/setup",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:$("sCode").value,password:$("sPw").value})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Eroare.");
   pw=$("sPw").value;try{localStorage.setItem("bcg_pw",pw)}catch(e){}$("setupView").hidden=true;start()}catch(err){say("setupMsg",err.message,"err")}};
