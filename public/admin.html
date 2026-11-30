@@ -298,7 +298,7 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn small wa" id="cmWa" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost small" id="cmSms">SMS</a><button class="btn ghost small" id="cmCopy" type="button">Copiază linkul</button></div>
    </div>
   </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn ghost small" id="cmUndo">↺ Anulează ultima bulină</button><button class="btn danger small" id="cmDel">Șterge cardul</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn ghost small" id="cmUndo">↺ Anulează ultima bulină</button><button class="btn ghost small" id="cmPin" hidden>Resetează PIN-ul</button><button class="btn danger small" id="cmDel">Șterge cardul</button></div>
  </div>
 </div>
 <script src="/qrcode.js"></script>
@@ -460,7 +460,7 @@ function dotsHtml(c){let h="";for(let i=1;i<=c.goal;i++){const on=i<=c.stamps,la
 function openCard(c,isNew){cm=c;$("cardModal").hidden=false;$("cmNew").hidden=!isNew;$("cmName").textContent=c.name;$("cmPhone").textContent=c.phone+" · "+c.visits+" vizite"+(c.rewards?` · ${c.rewards===1?"1 tuns gratuit folosit":c.rewards+" tunsuri gratuite folosite"}`:"");
  $("cmDots").style.gridTemplateColumns=`repeat(${c.goal<=10?5:6},minmax(0,1fr))`;$("cmDots").innerHTML=dotsHtml(c);
  $("cmState").textContent=c.ready?"🎉 Card complet: tunsul ăsta e GRATUIT.":`${c.stamps} din ${c.goal} buline · mai are ${c.goal-c.stamps}`;
- $("cmStamp").hidden=c.ready;$("cmRedeem").hidden=!c.ready;$("cmUndo").disabled=c.stamps<1;
+ $("cmPin").hidden=!c.hasPin;$("cmStamp").hidden=c.ready;$("cmRedeem").hidden=!c.ready;$("cmUndo").disabled=c.stamps<1;
  const num=intlPhone(c.phone),t=encodeURIComponent(cardMsg(c));$("cmWa").href=`https://wa.me/${num}?text=${t}`;$("cmSms").href=`sms:+${num}${isIOSdev?"&":"?"}body=${t}`;
  try{const q=qrcode(0,"M");q.addData(cardUrl(c));q.make();$("cmQr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}
  say("cmMsg","")}
@@ -469,6 +469,7 @@ $("cmClose").onclick=closeCard;$("cardModal").onclick=e=>{if(e.target===$("cardM
 async function cardAct(path,data,ok){try{const c=await api(path,data);openCard(c,false);if(ok)say("cmMsg",ok,"ok")}catch(err){say("cmMsg",err.message,"err")}}
 $("cmStamp").onclick=()=>cardAct("cards/stamp",{id:cm.id},"Bulină adăugată ✓");
 $("cmRedeem").onclick=()=>cardAct("cards/redeem",{id:cm.id},"Tuns gratuit folosit. Cardul începe de la 0.");
+$("cmPin").onclick=()=>cardAct("cards/resetpin",{id:cm.id},"PIN resetat. Clientul își face din nou contul din linkul cardului.");
 $("cmUndo").onclick=()=>cardAct("cards/undo",{id:cm.id},"Ultima bulină a fost anulată.");
 $("cmDel").onclick=async()=>{const b=$("cmDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sigur? Apasă iar";setTimeout(()=>{b.dataset.sure="";b.textContent="Șterge cardul"},4000);return}
  try{await api("cards/delete",{id:cm.id});closeCard()}catch(err){say("cmMsg",err.message,"err")}};
@@ -481,7 +482,7 @@ function alertMsg(t){const d=document.createElement("div");d.className="toast";d
 let cardTimer=null;
 async function loadCards(){if($("cardList").closest("[data-view]").hidden)return;try{const r=await api("cards?q="+encodeURIComponent($("cardQ").value.trim()));
  $("cardTotal").textContent=r.total+(r.total===1?" card":" carduri");
- $("cardList").innerHTML=r.cards.length?r.cards.map(c=>`<li class="item" style="grid-template-columns:1fr auto"><span><span class="who">${esc(c.name)}</span><br><span class="meta">${esc(c.phone)} · ${c.stamps}/${c.goal}${c.ready?" · 🎉 tuns gratuit":""}</span><span class="cbar">${Array.from({length:c.goal},(_,i)=>`<i class="${i<c.stamps?"on":""} ${i===c.goal-1?"free":""}"></i>`).join("")}</span></span><button class="btn small" data-open="${esc(c.id)}">Deschide</button></li>`).join("")
+ $("cardList").innerHTML=r.cards.length?r.cards.map(c=>`<li class="item" style="grid-template-columns:1fr auto"><span><span class="who">${esc(c.name)}</span><br><span class="meta">${esc(c.phone)} · ${c.stamps}/${c.goal}${c.ready?" · 🎉 tuns gratuit":""}${c.hasPin?" · 👤 cont":""}</span><span class="cbar">${Array.from({length:c.goal},(_,i)=>`<i class="${i<c.stamps?"on":""} ${i===c.goal-1?"free":""}"></i>`).join("")}</span></span><button class="btn small" data-open="${esc(c.id)}">Deschide</button></li>`).join("")
   :`<li class="empty">${$("cardQ").value?"Niciun card găsit.":"Niciun card încă. Apasă ✂️ +1 în agendă după primul tuns."}</li>`;
  st.cardCache=Object.fromEntries(r.cards.map(c=>[c.id,c]))}catch(e){}}
 $("cardQ").oninput=()=>{clearTimeout(cardTimer);cardTimer=setTimeout(loadCards,250)};

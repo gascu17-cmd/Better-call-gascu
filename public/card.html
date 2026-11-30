@@ -59,6 +59,8 @@ ol li{margin-bottom:6px}
 .hist li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .hist li:last-child{border-bottom:0}
 .note{font-size:13px;color:var(--mut)}
+.beta{display:inline-block;vertical-align:middle;font:700 11px "Work Sans",sans-serif;letter-spacing:.04em;background:var(--gold);color:#2a1a00;border-radius:6px;padding:2px 6px}
+input.pin{width:7.5em;font:20px "Work Sans";letter-spacing:.4em;text-align:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .err{text-align:center;padding:40px 10px}
 @media(prefers-reduced-motion:reduce){.dot.pop{animation:none}}
 @media(max-width:360px){.qr{flex-direction:column;text-align:center}.who .n{font-size:24px}}
@@ -77,6 +79,13 @@ ol li{margin-bottom:6px}
 
   <div class="panel">
    <div class="qr"><div class="code" id="qr"></div><div><h2>Arată codul la frizer</h2><p>Gașcu îl scanează când vii la tuns și îți pune bulina. O vezi apărând aici pe loc.</p></div></div>
+  </div>
+
+  <div class="panel" id="claim" hidden>
+   <h2>Fă-ți cont <span class="beta">beta</span></h2>
+   <p style="margin:0 0 12px">Alege un PIN de 4 cifre și te programezi fără să-ți mai scrii datele, de pe orice telefon.</p>
+   <form id="claimF" style="display:flex;gap:8px;flex-wrap:wrap" novalidate><input id="claimPin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="PIN" aria-label="PIN de 4 cifre"><button class="btn" style="min-height:46px">Fă-mi cont</button></form>
+   <p id="claimMsg" style="margin:10px 0 0;font-weight:600"></p>
   </div>
 
   <div class="panel" id="install">
@@ -121,7 +130,7 @@ const $=id=>document.getElementById(id);
 const MN=["ian","feb","mar","apr","mai","iun","iul","aug","sep","oct","nov","dec"];
 const id=new URLSearchParams(location.search).get("id")||"";
 const scissors='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>';
-let last=null;
+let last=null,claimed=false;
 
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const isAndroid=/Android/i.test(navigator.userAgent);
@@ -146,6 +155,8 @@ function render(c){
  if(c.phone){$("call").href="tel:"+c.phone.replace(/[^\d+]/g,"");$("call").textContent="📞 Sună"}
  const log=(c.log||[]);$("histBox").hidden=!log.length;
  $("hist").innerHTML=log.map(l=>{const d=new Date(l.ts);return `<li><span>${d.getDate()} ${MN[d.getMonth()]} ${d.getFullYear()}</span><span>${l.kind==="reward"?"🎉 Tuns gratuit":"✂️ Bulină"}</span></li>`}).join("");
+ let hasSession=false;try{hasSession=!!localStorage.getItem("bcg_session")}catch(e){}
+ if(!claimed)$("claim").hidden=!!c.hasPin||hasSession;
  if(fresh){try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}}
  last=c}
 
@@ -157,6 +168,11 @@ async function load(){
   try{localStorage.setItem("bcg_card",id)}catch(e){}
  }catch(e){if(!last){$("err").hidden=false}}}
 
+$("claimF").onsubmit=async e=>{e.preventDefault();const m=$("claimMsg");
+ try{const r=await fetch("/api/account/claim",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({cardId:id,pin:$("claimPin").value})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Eroare.");
+  try{localStorage.setItem("bcg_session",j.token);localStorage.setItem("bcg_me",JSON.stringify({name:j.account.name,phone:j.account.phone}))}catch(x){}
+  claimed=true;$("claimF").hidden=true;m.style.color="#7ff0a8";m.innerHTML='Gata, ai cont! <a href="/#book" style="color:#fff">Programează-te acum →</a>'}
+ catch(err){m.style.color="#ff8f99";m.textContent=err.message}};
 if(!id){$("err").hidden=false}else{drawQR();load();setInterval(()=>{if(!document.hidden)load()},15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()})}
 })();
 </script>
