@@ -57,9 +57,23 @@ async function setSetting(db, key, value) {
 }
 // ---- program special (sărbători, zile cu alt program) ----
 // Se folosește doar până când frizerul salvează propria listă din agendă.
-const SPECIAL_SEED = [{ from: "2026-12-20", to: "2026-12-24", open: [9, 20], note: "Program de sărbători" }];
+const SPECIAL_SEED = [
+  { from: "2026-12-20", to: "2026-12-24", open: [9, 20], note: "Program de sărbători" },
+  { from: "2026-12-25", to: "2026-12-26", open: null, note: "Crăciun" },
+];
+// Perioade adăugate la cererea frizerului după ce lista exista deja: se adaugă o singură dată
+// (dacă le șterge din agendă, nu mai apar), și doar dacă zilele nu au deja alt program special.
+const SPECIAL_ADD = [{ key: "sp_add_craciun_2026", entry: { from: "2026-12-25", to: "2026-12-26", open: null, note: "Crăciun" } }];
 async function getSpecial(db) {
-  const list = await getSetting(db, "special", null);
+  let list = await getSetting(db, "special", null);
+  for (const m of SPECIAL_ADD) {
+    if (!Array.isArray(list) || (await getSetting(db, m.key, null))) continue;
+    if (!list.some((x) => x.from <= m.entry.to && x.to >= m.entry.from)) {
+      list = [...list, m.entry].sort((a, c) => a.from.localeCompare(c.from));
+      await setSetting(db, "special", list);
+    }
+    await setSetting(db, m.key, true);
+  }
   return Array.isArray(list) ? list : SPECIAL_SEED;
 }
 function hoursFor(cfg, special, day) {

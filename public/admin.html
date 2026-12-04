@@ -109,6 +109,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-col
 .sp{display:grid;grid-template-columns:150px 150px 130px 80px 80px minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .sp label{margin:0 0 4px;font-size:12px;color:var(--mut)}
 @media(max-width:900px){.sp{grid-template-columns:1fr 1fr}.sp .spn{grid-column:1/-1}}
+.warnday{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:rgba(255,93,108,.12);border:1px solid #ff5d6c;color:#ffb3ba;font-weight:600}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:#12060c;font-weight:700;padding:14px 20px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:10;max-width:calc(100% - 32px)}
 .login{max-width:380px;margin:12vh auto 0}
 ol li{margin-bottom:8px}
@@ -170,6 +171,7 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
    <div><b id="sNext">—</b>următorul client</div>
   </div>
   <h2 id="dayTitle" style="margin-top:18px"></h2>
+  <p class="warnday" id="dayWarn" hidden></p>
   <ul class="list" id="list"></ul>
   <p class="note" style="margin-top:14px" id="refreshNote">Se actualizează singur la fiecare 20 de secunde.</p>
  </section>
@@ -403,6 +405,8 @@ function renderAgenda(){
  const day=st.bookings.filter(b=>b.day===st.day);const ok=day.filter(b=>b.status==="ok");
  const bl=st.blocks.filter(b=>b.day===st.day);
  $("dayTitle").textContent=pretty(st.day);
+ {const sp=(st.special||[]).find(x=>x.from<=st.day&&st.day<=x.to),closed=st.cfg&&!hoursOf(st.day);
+  $("dayWarn").hidden=!(closed&&ok.length);$("dayWarn").textContent=closed&&ok.length?`⚠️ Ziua e închisă${sp&&sp.note?" ("+sp.note+")":""}, dar ai ${ok.length===1?"o programare":ok.length+" programări"}. Anunță clientul pe WhatsApp și anulează programarea dacă nu mai vine.`:""}
  $("sCount").textContent=ok.length;$("sMoney").textContent=ok.reduce((a,b)=>a+b.price,0)+" lei";
  const nx=ok.find(b=>st.day>st.now.day||b.end>st.now.min);$("sNext").textContent=nx&&st.day>=st.now.day?hm(nx.start)+" "+nx.name.split(" ")[0]:"—";
  const rows=[...day.map(b=>({k:"b",s:b.start,b})),...bl.map(b=>({k:"x",s:b.start,b}))].sort((a,c)=>a.s-c.s);
