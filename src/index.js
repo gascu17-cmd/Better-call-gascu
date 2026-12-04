@@ -58,14 +58,32 @@ async function setSetting(db, key, value) {
 // ---- program special (sărbători, zile cu alt program) ----
 // Se folosește doar până când frizerul salvează propria listă din agendă.
 const SPECIAL_SEED = [
-  { from: "2026-12-20", to: "2026-12-24", open: [9, 20], note: "Program de sărbători" },
+  { from: "2026-12-20", to: "2026-12-23", open: [9, 20], note: "Program de sărbători" },
+  { from: "2026-12-24", to: "2026-12-24", open: [9, 13], surcharge: 50, note: "Ajunul Crăciunului" },
   { from: "2026-12-25", to: "2026-12-26", open: null, note: "Crăciun" },
 ];
+const AJUN = { from: "2026-12-24", to: "2026-12-24", open: [9, 13], surcharge: 50, note: "Ajunul Crăciunului" };
+// pune Ajunul (24 dec) separat, tăind din perioada care îl cuprindea deja
+function withAjun(list) {
+  const out = [];
+  for (const x of list) {
+    if (!(x.from <= AJUN.from && AJUN.to <= x.to)) { out.push(x); continue; }
+    if (x.from < AJUN.from) out.push({ ...x, to: "2026-12-23" });
+    if (x.to > AJUN.to) out.push({ ...x, from: "2026-12-25" });
+  }
+  out.push(AJUN);
+  return out.sort((a, c) => a.from.localeCompare(c.from));
+}
 // Perioade adăugate la cererea frizerului după ce lista exista deja: se adaugă o singură dată
 // (dacă le șterge din agendă, nu mai apar), și doar dacă zilele nu au deja alt program special.
 const SPECIAL_ADD = [{ key: "sp_add_craciun_2026", entry: { from: "2026-12-25", to: "2026-12-26", open: null, note: "Crăciun" } }];
 async function getSpecial(db) {
   let list = await getSetting(db, "special", null);
+  if (Array.isArray(list) && !(await getSetting(db, "sp_ajun_2026", null))) {
+    list = withAjun(list);
+    await setSetting(db, "special", list);
+    await setSetting(db, "sp_ajun_2026", true);
+  }
   for (const m of SPECIAL_ADD) {
     if (!Array.isArray(list) || (await getSetting(db, m.key, null))) continue;
     if (!list.some((x) => x.from <= m.entry.to && x.to >= m.entry.from)) {
@@ -79,6 +97,11 @@ async function getSpecial(db) {
 function hoursFor(cfg, special, day) {
   const sp = special.find((x) => x.from <= day && day <= x.to);
   return sp ? sp.open : cfg.hours[weekday(day)];
+}
+// adaosul la preț dintr-o perioadă specială (ex. +50 lei în Ajun)
+function surchargeFor(special, day) {
+  const sp = special.find((x) => x.from <= day && day <= x.to);
+  return sp && sp.surcharge > 0 ? sp.surcharge : 0;
 }
 
 async function getConfig(db) {
@@ -253,7 +276,9 @@ async function book(req, env, ctx) {
   if (phone.replace(/\D/g, "").length < 9) return err("Scrie un număr de telefon valid.");
   if (!DAY_RE.test(day) || !/^\d{2}:\d{2}$/.test(t)) return err("Ziua sau ora nu sunt valide.");
   const start = Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), end = start + svc.m;
-  const hours = hoursFor(cfg, await getSpecial(db), day);
+  const special = await getSpecial(db);
+  const hours = hoursFor(cfg, special, day);
+  const price = svc.p + surchargeFor(special, day);
   const now = nowRO();
   if (!hours) return err("În ziua aceasta e închis.");
   if (start < hours[0] * 60 || end > hours[1] * 60 || (start - hours[0] * 60) % cfg.step) return err("Ora nu e în program.");
@@ -272,13 +297,13 @@ async function book(req, env, ctx) {
      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
      WHERE NOT EXISTS (SELECT 1 FROM bookings WHERE day = ?3 AND status = 'ok' AND start < ?5 AND ?4 < end)
        AND NOT EXISTS (SELECT 1 FROM blocks WHERE day = ?3 AND start < ?5 AND ?4 < end)`
-  ).bind(id, code, day, start, end, svc.id, svc.n, svc.p, name, phone, created, lang).run();
+  ).bind(id, code, day, start, end, svc.id, svc.n, price, name, phone, created, lang).run();
   if (!res.meta.changes) return err("Ora asta nu mai e liberă. Alege alta.", 409);
   await db.prepare("UPDATE cards SET lang = ? WHERE phone_key = ?").bind(lang, phoneKey(phone)).run();
 
   ctx.waitUntil(notify(env, db, "💈 Programare nouă",
-    `${name} · ${phone}\n${svc.n} (${svc.p} lei)\n${prettyDay(day)}, ${hm(start)}–${hm(end)}`, new URL(req.url).origin));
-  return json({ id, code, day, start, end, service: svc.n, svc: svc.id, price: svc.p });
+    `${name} · ${phone}\n${svc.n} (${price} lei)\n${prettyDay(day)}, ${hm(start)}–${hm(end)}`, new URL(req.url).origin));
+  return json({ id, code, day, start, end, service: svc.n, svc: svc.id, price });
 }
 
 // ---- conturi clienți (beta): nume + telefon + PIN de 4 cifre ----
@@ -591,7 +616,7 @@ async function admin(req, env, url) {
       `INSERT INTO bookings (id, code, day, start, end, service, service_name, price, name, phone, created, lang)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
        WHERE NOT EXISTS (SELECT 1 FROM bookings WHERE day = ?3 AND status = 'ok' AND start < ?5 AND ?4 < end)`
-    ).bind(rid(10), rid(16), day, start, end, svc.id, svc.n, svc.p, name, phone, new Date().toISOString(), b.lang === "en" ? "en" : "ro").run();
+    ).bind(rid(10), rid(16), day, start, end, svc.id, svc.n, svc.p + surchargeFor(await getSpecial(db), day), name, phone, new Date().toISOString(), b.lang === "en" ? "en" : "ro").run();
     if (!res.meta.changes) return err("Se suprapune cu altă programare.", 409);
     return json({ ok: true });
   }
@@ -622,11 +647,14 @@ async function admin(req, env, url) {
       const o = Array.isArray(x.open) ? [Math.round(Number(x.open[0])), Math.round(Number(x.open[1]))] : null;
       const open = o && o[0] >= 0 && o[1] <= 24 && o[1] > o[0] ? o : null;
       if (Array.isArray(x.open) && !open) return null;
-      return { from, to, open, note: clean(x.note, 60) };
+      const sur = Math.round(Number(x.surcharge) || 0);
+      return { from, to, open, note: clean(x.note, 60), ...(open && sur > 0 && sur <= 1000 ? { surcharge: sur } : {}) };
     });
     if (list.some((x) => !x)) return err("Verifică datele: ziua de sfârșit nu poate fi înaintea celei de început, iar ora de închidere trebuie să fie după cea de deschidere.");
     list.sort((a, c) => a.from.localeCompare(c.from));
     await setSetting(db, "special", list);
+    // frizerul a salvat lista lui: modificările automate de sărbători nu se mai aplică peste ea
+    for (const k of ["sp_ajun_2026", ...SPECIAL_ADD.map((m) => m.key)]) await setSetting(db, k, true);
     return json({ list });
   }
   if (p === "/config" && req.method === "POST") {

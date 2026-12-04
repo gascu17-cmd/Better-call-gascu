@@ -106,9 +106,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-col
 .lseg button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 14px "Work Sans";cursor:pointer;min-height:36px}
 .lseg button[aria-pressed=true]{background:var(--pink);border-color:var(--pink)}
 .btn.lng{padding:0 10px}
-.sp{display:grid;grid-template-columns:150px 150px 130px 80px 80px minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.sp{display:grid;grid-template-columns:minmax(150px,1.4fr) minmax(150px,1.4fr) repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .sp label{margin:0 0 4px;font-size:12px;color:var(--mut)}
-@media(max-width:900px){.sp{grid-template-columns:1fr 1fr}.sp .spn{grid-column:1/-1}}
+.sp .spn{grid-column:1/-2}
+@media(max-width:760px){.sp{grid-template-columns:1fr 1fr}.sp .spn{grid-column:1/-1}}
 .warnday{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:rgba(255,93,108,.12);border:1px solid #ff5d6c;color:#ffb3ba;font-weight:600}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:#12060c;font-weight:700;padding:14px 20px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:10;max-width:calc(100% - 32px)}
 .login{max-width:380px;margin:12vh auto 0}
@@ -264,7 +265,7 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
   </form>
   <form id="spForm" class="panel" style="margin-top:22px" novalidate>
    <h2>Program special</h2>
-   <p class="note" style="margin-top:0">Pentru sărbători, concedii sau zile cu alt program. În perioada asta se folosește programul de aici, nu cel de mai sus, iar clienții îl văd pe site.</p>
+   <p class="note" style="margin-top:0">Pentru sărbători, concedii sau zile cu alt program. În perioada asta se folosește programul de aici, nu cel de mai sus, iar clienții îl văd pe site. „Adaos preț” se adaugă la fiecare serviciu în zilele respective (0 = prețuri normale).</p>
    <div id="spRows"></div>
    <button class="btn ghost small" type="button" id="spAdd">+ Adaugă o perioadă</button>
    <div style="margin-top:14px"><button class="btn">Salvează programul special</button></div>
@@ -405,8 +406,11 @@ function renderAgenda(){
  const day=st.bookings.filter(b=>b.day===st.day);const ok=day.filter(b=>b.status==="ok");
  const bl=st.blocks.filter(b=>b.day===st.day);
  $("dayTitle").textContent=pretty(st.day);
- {const sp=(st.special||[]).find(x=>x.from<=st.day&&st.day<=x.to),closed=st.cfg&&!hoursOf(st.day);
-  $("dayWarn").hidden=!(closed&&ok.length);$("dayWarn").textContent=closed&&ok.length?`⚠️ Ziua e închisă${sp&&sp.note?" ("+sp.note+")":""}, dar ai ${ok.length===1?"o programare":ok.length+" programări"}. Anunță clientul pe WhatsApp și anulează programarea dacă nu mai vine.`:""}
+ {const sp=(st.special||[]).find(x=>x.from<=st.day&&st.day<=x.to),h=st.cfg?hoursOf(st.day):[0,24];
+  const out=h?ok.filter(b=>b.start<h[0]*60||b.end>h[1]*60):ok;
+  $("dayWarn").hidden=!out.length;
+  $("dayWarn").textContent=!out.length?"":!h?`⚠️ Ziua e închisă${sp&&sp.note?" ("+sp.note+")":""}, dar ai ${out.length===1?"o programare":out.length+" programări"}. Anunță clientul pe WhatsApp și anulează programarea dacă nu mai vine.`
+   :`⚠️ În ziua asta programul e ${pad(h[0])}:00–${pad(h[1])}:00${sp&&sp.note?" ("+sp.note+")":""}, dar ${out.length===1?"o programare e":out.length+" programări sunt"} în afara lui: ${out.map(b=>hm(b.start)+" "+firstName(b.name)).join(", ")}. Anunță clientul sau mută programarea.`;}
  $("sCount").textContent=ok.length;$("sMoney").textContent=ok.reduce((a,b)=>a+b.price,0)+" lei";
  const nx=ok.find(b=>st.day>st.now.day||b.end>st.now.min);$("sNext").textContent=nx&&st.day>=st.now.day?hm(nx.start)+" "+nx.name.split(" ")[0]:"—";
  const rows=[...day.map(b=>({k:"b",s:b.start,b})),...bl.map(b=>({k:"x",s:b.start,b}))].sort((a,c)=>a.s-c.s);
@@ -612,20 +616,21 @@ function spRow(x){const o=x.open;return `<div class="sp">
  <div><label>În zilele astea</label><select data-k="state"><option value="open" ${o?"selected":""}>Deschis</option><option value="closed" ${o?"":"selected"}>Închis</option></select></div>
  <div><label>De la ora</label><input type="number" min="0" max="23" data-k="h0" value="${o?o[0]:9}"></div>
  <div><label>Până la ora</label><input type="number" min="1" max="24" data-k="h1" value="${o?o[1]:20}"></div>
+ <div><label>Adaos preț (lei)</label><input type="number" min="0" max="1000" step="5" data-k="sur" value="${esc(x.surcharge||0)}" title="Se adaugă la prețul fiecărui serviciu în zilele astea"></div>
  <div class="spn"><label>Notă (doar pentru tine)</label><input data-k="note" maxlength="60" value="${esc(x.note||"")}" placeholder="ex. sărbători"></div>
  <button class="btn danger small" type="button" data-spdel>Șterge</button></div>`}
 function renderSpecial(){$("spRows").innerHTML=(st.special||[]).length?st.special.map(spRow).join(""):`<p class="note">Nicio perioadă. Apasă „Adaugă o perioadă”.</p>`;syncSp()}
-function syncSp(){$("spRows").querySelectorAll(".sp").forEach(r=>{const closed=r.querySelector('[data-k="state"]').value==="closed";r.querySelectorAll('[data-k="h0"],[data-k="h1"]').forEach(i=>i.disabled=closed)})}
+function syncSp(){$("spRows").querySelectorAll(".sp").forEach(r=>{const closed=r.querySelector('[data-k="state"]').value==="closed";r.querySelectorAll('[data-k="h0"],[data-k="h1"],[data-k="sur"]').forEach(i=>i.disabled=closed)})}
 $("spRows").addEventListener("change",e=>{if(e.target.dataset.k==="state")syncSp()});
 $("spRows").addEventListener("click",e=>{const d=e.target.closest("[data-spdel]");if(d){d.closest(".sp").remove();if(!$("spRows").querySelector(".sp"))$("spRows").innerHTML=`<p class="note">Nicio perioadă. Apasă „Adaugă o perioadă”.</p>`}});
 $("spAdd").onclick=()=>{const e=$("spRows").querySelector("p.note");if(e)e.remove();$("spRows").insertAdjacentHTML("beforeend",spRow({from:st.now.day,to:st.now.day,open:[9,20]}));syncSp()};
 $("spForm").onsubmit=async e=>{e.preventDefault();
- const list=[...$("spRows").querySelectorAll(".sp")].map(r=>{const g=k=>r.querySelector(`[data-k="${k}"]`).value;return {from:g("from"),to:g("to")||g("from"),open:g("state")==="closed"?null:[Number(g("h0")),Number(g("h1"))],note:g("note")}});
+ const list=[...$("spRows").querySelectorAll(".sp")].map(r=>{const g=k=>r.querySelector(`[data-k="${k}"]`).value;return {from:g("from"),to:g("to")||g("from"),open:g("state")==="closed"?null:[Number(g("h0")),Number(g("h1"))],surcharge:Number(g("sur"))||0,note:g("note")}});
  if(list.some(x=>!x.from)){say("spMsg","Alege data de început la fiecare perioadă.","err");return}
  try{const r=await api("special",{list});st.special=r.list;renderSpecial();renderAgenda();say("spMsg","Salvat. Clienții văd deja noul program pe site.","ok")}catch(err){say("spMsg",err.message,"err")}};
 
 async function start(){$("loginView").hidden=true;$("app").hidden=false;refreshPush();
- st.cfg=await api("config");try{st.special=(await api("special")).list}catch(e){st.special=[]}fillSvc();await load(true);
+ st.cfg=await api("config");try{st.special=(await api("special")).list}catch(e){st.special=[]}if(!$("spRows").closest("[data-view]").hidden)renderSpecial();fillSvc();await load(true);
  $("aDay").value=st.now.day;$("bDay").value=st.now.day;
  setInterval(()=>{if(!document.hidden)load().catch(()=>{})},20000);stampFromUrl()}
 $("setupForm").onsubmit=async e=>{e.preventDefault();if($("sPw").value!==$("sPw2").value){say("setupMsg","Parolele nu sunt la fel.","err");return}

@@ -385,23 +385,24 @@ async function api(path,data){const h={"content-type":"application/json"};if(ses
 const svcOf=id=>(st.cfg.services.find(x=>x.id===id)||st.cfg.services[0]);
 const dur=()=>svcOf(st.svc).m;
 const days=()=>{const out=[];for(let i=0;i<=st.cfg.daysAhead;i++)out.push(addDays(st.now.day,i));return out};
+function extraOf(day){const sp=(st.cfg.special||[]).find(x=>x.from<=day&&day<=x.to);return sp&&sp.surcharge>0?sp.surcharge:0}
 function hoursOf(day){const sp=(st.cfg.special||[]).find(x=>x.from<=day&&day<=x.to);return sp?sp.open:st.cfg.hours[wd(day)]}
 function slotsFor(day,m){const h=hoursOf(day);if(!h)return[];const out=[];for(let s=h[0]*60;s+m<=h[1]*60;s+=st.cfg.step)out.push(hm(s));return out}
 const isPast=(d,t)=>d<st.now.day||(d===st.now.day&&mins(t)<=st.now.min);
 function free(d,t,m=dur()){if(isPast(d,t))return false;const s=mins(t),e=s+m;return !st.busy.some(b=>b.d===d&&b.s<e&&s<b.e)}
 
-function renderSvc(){$("svcList").innerHTML=st.cfg.services.map(x=>`<button type="button" data-s="${esc(x.id)}" aria-pressed="${x.id===st.svc}"><span class="n">${esc(sN(x))}</span><span class="p">${esc(x.p)} lei</span><span class="d">${esc(sD(x))}</span><span class="d" style="color:var(--pink2);font-weight:600">${esc(x.m)} min</span></button>`).join("")}
+function renderSvc(){$("svcList").innerHTML=st.cfg.services.map(x=>`<button type="button" data-s="${esc(x.id)}" aria-pressed="${x.id===st.svc}"><span class="n">${esc(sN(x))}</span><span class="p">${esc(x.p+extraOf(st.day))} lei</span><span class="d">${esc(sD(x))}</span><span class="d" style="color:var(--pink2);font-weight:600">${esc(x.m)} min</span></button>`).join("")}
 function renderDays(){$("days").innerHTML=days().map(v=>{const open=!!hoursOf(v),d=new Date(v+"T12:00:00Z");return `<button type="button" data-d="${v}" aria-pressed="${v===st.day}" ${open?"":"disabled"}>${DN[d.getUTCDay()].slice(0,2)}<b>${d.getUTCDate()}</b>${MN[d.getUTCMonth()]}</button>`}).join("")}
 function renderSlots(){const list=slotsFor(st.day,dur());
  $("slots").innerHTML=list.length?list.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===st.time}" ${free(st.day,t)?"":"disabled"}>${t}</button>`).join(""):`<p class="note">${tr("Închis în această zi.","Closed on this day.")}</p>`;
  $("slotNote").textContent=tr(`(${sN(svcOf(st.svc))} durează ${dur()} min)`,`(${sN(svcOf(st.svc))} takes ${dur()} min)`);
  if(st.time&&!free(st.day,st.time))st.time=null;renderTicket()}
-function renderTicket(){const x=svcOf(st.svc);$("tSvc").textContent=sN(x);$("tPrice").textContent=x.p+" lei";$("tDay").textContent=pretty(st.day);$("tTime").textContent=st.time?st.time+" – "+hm(mins(st.time)+x.m):"—";$("confirm").disabled=!st.time}
+function renderTicket(){const x=svcOf(st.svc);$("tSvc").textContent=sN(x);{const e=extraOf(st.day);$("tPrice").textContent=(x.p+e)+" lei"+(e?tr(` (+${e} lei de sărbători)`,` (+${e} lei holiday price)`):"")}$("tDay").textContent=pretty(st.day);$("tTime").textContent=st.time?st.time+" – "+hm(mins(st.time)+x.m):"—";$("confirm").disabled=!st.time}
 function renderHours(){const today=wd(st.now.day),H=st.cfg.hours;$("hours").innerHTML=[1,2,3,4,5,6,0].map(i=>`<tr class="${i===today?"today":""}"><td>${DN[i]}</td><td>${H[i]?pad(H[i][0])+":00 – "+pad(H[i][1])+":00":tr("Închis","Closed")}</td></tr>`).join("");
  const h=hoursOf(st.now.day);$("todayHours").textContent=h?(st.now.min<h[1]*60?tr(`deschis ${h[0]}:00–${h[1]}:00`,`open ${h[0]}:00–${h[1]}:00`):tr("închis acum","closed now")):tr("închis azi","closed today");
  const sp=(st.cfg.special||[]).filter(x=>x.to>=st.now.day);
  const rng=x=>{const a=new Date(x.from+"T12:00:00Z"),b=new Date(x.to+"T12:00:00Z");if(x.from===x.to)return a.getUTCDate()+" "+MN[a.getUTCMonth()];return a.getUTCMonth()===b.getUTCMonth()?a.getUTCDate()+"–"+b.getUTCDate()+" "+MN[b.getUTCMonth()]:a.getUTCDate()+" "+MN[a.getUTCMonth()]+" – "+b.getUTCDate()+" "+MN[b.getUTCMonth()]};
- const line=x=>`<b>${esc(rng(x))}</b>: ${x.open?pad(x.open[0])+":00 – "+pad(x.open[1])+":00":tr("închis","closed")}`;
+ const line=x=>`<b>${esc(rng(x))}</b>: ${x.open?pad(x.open[0])+":00 – "+pad(x.open[1])+":00":tr("închis","closed")}${x.open&&x.surcharge>0?tr(` · toate serviciile +${x.surcharge} lei`,` · all services +${x.surcharge} lei`):""}`;
  $("special").innerHTML=sp.length?`<p class="step" style="margin:18px 0 8px">${tr("📅 Program special","📅 Special hours")}</p>`+sp.map(x=>`<p style="margin:0 0 6px">${line(x)}</p>`).join(""):"";
  const soon=sp.filter(x=>x.from<=addDays(st.now.day,st.cfg.daysAhead));
  $("specBook").hidden=!soon.length;$("specBook").innerHTML=soon.map(x=>`📅 ${tr("Program special","Special hours")} ${line(x)}`).join("<br>");}
@@ -429,7 +430,7 @@ function renderContact(){document.querySelectorAll("[data-phone]").forEach(e=>e.
 function all(){renderSvc();renderDays();renderSlots();renderNext();renderMine();renderHours()}
 
 $("svcList").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;st.svc=b.dataset.s;st.time=null;renderSvc();renderSlots();$("book").scrollIntoView({behavior:"smooth"})};
-$("days").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;st.day=b.dataset.d;st.time=null;renderDays();renderSlots()};
+$("days").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;st.day=b.dataset.d;st.time=null;renderDays();renderSvc();renderSlots()};
 $("slots").onclick=e=>{const b=e.target.closest("[data-t]");if(!b||b.disabled)return;st.time=b.dataset.t;renderSlots();$("msg").textContent=""};
 const say=(t,c)=>{const m=$("msg");m.textContent=t;m.className="msg "+(c||"")};
 try{const p=JSON.parse(localStorage.getItem("bcg_me")||"{}");if(p.name)$("name").value=p.name;if(p.phone)$("phone").value=p.phone}catch(e){}
