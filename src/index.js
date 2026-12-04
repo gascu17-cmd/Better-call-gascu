@@ -55,6 +55,18 @@ async function setSetting(db, key, value) {
   await db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
     .bind(key, JSON.stringify(value)).run();
 }
+// ---- program special (sărbători, zile cu alt program) ----
+// Se folosește doar până când frizerul salvează propria listă din agendă.
+const SPECIAL_SEED = [{ from: "2026-12-20", to: "2026-12-24", open: [9, 20], note: "Program de sărbători" }];
+async function getSpecial(db) {
+  const list = await getSetting(db, "special", null);
+  return Array.isArray(list) ? list : SPECIAL_SEED;
+}
+function hoursFor(cfg, special, day) {
+  const sp = special.find((x) => x.from <= day && day <= x.to);
+  return sp ? sp.open : cfg.hours[weekday(day)];
+}
+
 async function getConfig(db) {
   const c = await getSetting(db, "config", null);
   const cfg = { ...DEFAULTS, ...(c || {}) };
@@ -227,7 +239,7 @@ async function book(req, env, ctx) {
   if (phone.replace(/\D/g, "").length < 9) return err("Scrie un număr de telefon valid.");
   if (!DAY_RE.test(day) || !/^\d{2}:\d{2}$/.test(t)) return err("Ziua sau ora nu sunt valide.");
   const start = Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), end = start + svc.m;
-  const hours = cfg.hours[weekday(day)];
+  const hours = hoursFor(cfg, await getSpecial(db), day);
   const now = nowRO();
   if (!hours) return err("În ziua aceasta e închis.");
   if (start < hours[0] * 60 || end > hours[1] * 60 || (start - hours[0] * 60) % cfg.step) return err("Ora nu e în program.");
@@ -587,6 +599,22 @@ async function admin(req, env, url) {
     return json({ ok: true });
   }
   if (p === "/config" && req.method === "GET") return json(await getConfig(db));
+  if (p === "/special" && req.method === "GET") return json({ list: await getSpecial(db) });
+  if (p === "/special" && req.method === "POST") {
+    const b = await body(req);
+    const list = (Array.isArray(b.list) ? b.list : []).slice(0, 60).map((x) => {
+      const from = String(x.from || ""), to = String(x.to || x.from || "");
+      if (!DAY_RE.test(from) || !DAY_RE.test(to) || to < from) return null;
+      const o = Array.isArray(x.open) ? [Math.round(Number(x.open[0])), Math.round(Number(x.open[1]))] : null;
+      const open = o && o[0] >= 0 && o[1] <= 24 && o[1] > o[0] ? o : null;
+      if (Array.isArray(x.open) && !open) return null;
+      return { from, to, open, note: clean(x.note, 60) };
+    });
+    if (list.some((x) => !x)) return err("Verifică datele: ziua de sfârșit nu poate fi înaintea celei de început, iar ora de închidere trebuie să fie după cea de deschidere.");
+    list.sort((a, c) => a.from.localeCompare(c.from));
+    await setSetting(db, "special", list);
+    return json({ list });
+  }
   if (p === "/config" && req.method === "POST") {
     const b = await body(req);
     const cur = await getConfig(db);
@@ -681,7 +709,9 @@ export default {
     try {
       if (url.pathname === "/api/config") {
         const cfg = await getConfig(env.DB);
-        return json({ services: cfg.services, hours: cfg.hours, step: cfg.step, daysAhead: cfg.daysAhead, phone: cfg.phone, address: cfg.address, now: nowRO() });
+        const now = nowRO();
+        const special = (await getSpecial(env.DB)).filter((x) => x.to >= now.day);
+        return json({ services: cfg.services, hours: cfg.hours, special, step: cfg.step, daysAhead: cfg.daysAhead, phone: cfg.phone, address: cfg.address, now });
       }
       if (url.pathname === "/api/busy") {
         const now = nowRO();

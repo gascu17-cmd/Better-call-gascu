@@ -106,6 +106,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-col
 .lseg button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 14px "Work Sans";cursor:pointer;min-height:36px}
 .lseg button[aria-pressed=true]{background:var(--pink);border-color:var(--pink)}
 .btn.lng{padding:0 10px}
+.sp{display:grid;grid-template-columns:150px 150px 130px 80px 80px minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.sp label{margin:0 0 4px;font-size:12px;color:var(--mut)}
+@media(max-width:900px){.sp{grid-template-columns:1fr 1fr}.sp .spn{grid-column:1/-1}}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:#12060c;font-weight:700;padding:14px 20px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:10;max-width:calc(100% - 32px)}
 .login{max-width:380px;margin:12vh auto 0}
 ol li{margin-bottom:8px}
@@ -257,6 +260,14 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
    <button class="btn">Salvează</button>
    <div class="msg" id="cfgMsg" role="status"></div>
   </form>
+  <form id="spForm" class="panel" style="margin-top:22px" novalidate>
+   <h2>Program special</h2>
+   <p class="note" style="margin-top:0">Pentru sărbători, concedii sau zile cu alt program. În perioada asta se folosește programul de aici, nu cel de mai sus, iar clienții îl văd pe site.</p>
+   <div id="spRows"></div>
+   <button class="btn ghost small" type="button" id="spAdd">+ Adaugă o perioadă</button>
+   <div style="margin-top:14px"><button class="btn">Salvează programul special</button></div>
+   <div class="msg" id="spMsg" role="status"></div>
+  </form>
   <form id="pwForm" class="panel" style="margin-top:22px">
    <h2>Schimbă parola</h2>
    <div class="row"><div><label for="nPw">Parola nouă</label><input id="nPw" type="password" autocomplete="new-password" minlength="6" required></div>
@@ -369,7 +380,7 @@ $("logout").onclick=()=>{try{localStorage.removeItem("bcg_pw")}catch(e){}pw="";l
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;
  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
  document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab);
- if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="clients")loadClients();if(b.dataset.tab==="settings")renderCfg()};
+ if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="settings")renderSpecial();if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="clients")loadClients();if(b.dataset.tab==="settings")renderCfg()};
 
 // ---------- agenda ----------
 const roDay=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -387,7 +398,7 @@ async function load(first){
 }
 function renderAgenda(){
  const ds=[];for(let i=-1;i<=21;i++)ds.push(addDays(st.now.day,i));
- $("days").innerHTML=ds.map(v=>{const d=new Date(v+"T12:00:00Z"),n=st.bookings.filter(b=>b.day===v&&b.status==="ok").length,open=st.cfg&&st.cfg.hours[wd(v)];
+ $("days").innerHTML=ds.map(v=>{const d=new Date(v+"T12:00:00Z"),n=st.bookings.filter(b=>b.day===v&&b.status==="ok").length,open=st.cfg&&hoursOf(v);
   return `<button type="button" data-d="${v}" aria-pressed="${v===st.day}" class="${open?"":"closed"}">${v===st.now.day?"Azi":DN[d.getUTCDay()].slice(0,2)}<b>${d.getUTCDate()}</b>${MN[d.getUTCMonth()]}${n?`<span class="cnt">${n}</span>`:""}</button>`}).join("");
  const day=st.bookings.filter(b=>b.day===st.day);const ok=day.filter(b=>b.status==="ok");
  const bl=st.blocks.filter(b=>b.day===st.day);
@@ -398,7 +409,7 @@ function renderAgenda(){
  $("list").innerHTML=rows.length?rows.map(({k,b})=>k==="x"
   ?`<li class="item block"><span class="t">${hm(b.start)}–${hm(b.end)}</span><span><span class="who">Blocat</span><span class="meta"> ${esc(b.note||"")}</span></span><button class="btn ghost small" data-unblock="${esc(b.id)}">Deblochează</button></li>`
   :`<li class="item ${b.status!=="ok"?"cancelled":""} ${st.fresh&&st.fresh.has(b.id)?"new":""}"><span class="t">${hm(b.start)}–${hm(b.end)}</span><span><span class="who">${esc(b.name)}</span><br><span class="meta">${esc(b.service_name)} · ${esc(b.price)} lei · <a href="tel:${esc(String(b.phone).replace(/[^\d+]/g,""))}">${esc(b.phone)}</a>${b.status!=="ok"?" · anulată":""}</span></span>${b.status==="ok"?`<span class="acts">${b.stamped?`<button class="btn small stamped" data-card-booking="${esc(b.id)}" title="Bulina e pusă. Apasă ca să vezi cardul.">✂️ ✓</button>`:`<button class="btn small stamp" data-stamp="${esc(b.id)}" title="Pune bulină pe cardul de fidelitate">✂️ +1</button>`}${remindBtns(b)}<button class="btn danger small" data-cancel="${esc(b.id)}">Anulează</button></span>`:"<span></span>"}</li>`).join("")
-  :`<li class="empty">${st.cfg&&!st.cfg.hours[wd(st.day)]?"Zi liberă.":"Nicio programare în această zi."}</li>`;
+  :`<li class="empty">${st.cfg&&!hoursOf(st.day)?"Zi liberă.":"Nicio programare în această zi."}</li>`;
 }
 // ---------- memento pe WhatsApp / SMS ----------
 const isIOSdev=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -567,16 +578,17 @@ function bkLangRender(){document.querySelectorAll("#bkLang [data-l]").forEach(b=
  if(bk.last){const L=bk.last;$("bkWa").href=`https://wa.me/${intlPhone(bk.c.phone)}?text=${encodeURIComponent(confirmText(bk.c.name,L.day,L.start,L.svc,bk.lang))}`;$("bkWa").textContent=bk.lang==="en"?"Trimite confirmare pe WhatsApp (EN)":"Trimite confirmare pe WhatsApp"}}
 $("bkLang").onclick=e=>{const b=e.target.closest("[data-l]");if(!b)return;bk.lang=b.dataset.l;if(bk.c){bk.c.lang=bk.lang;api("cards/lang",{id:bk.c.id,lang:bk.lang}).catch(()=>{})}bkLangRender()};
 function bkBusy(day){return [...st.bookings.filter(b=>b.day===day&&b.status==="ok").map(b=>[b.start,b.end]),...st.blocks.filter(b=>b.day===day).map(b=>[b.start,b.end])]}
-function bkSlots(day,m){const h=st.cfg.hours[wd(day)];if(!h)return[];const out=[];for(let x=h[0]*60;x+m<=h[1]*60;x+=st.cfg.step||20)out.push(x);return out}
+function hoursOf(day){const sp=(st.special||[]).find(x=>x.from<=day&&day<=x.to);return sp?sp.open:st.cfg.hours[wd(day)]}
+function bkSlots(day,m){const h=hoursOf(day);if(!h)return[];const out=[];for(let x=h[0]*60;x+m<=h[1]*60;x+=st.cfg.step||20)out.push(x);return out}
 function bkRender(){const svc=st.cfg.services.find(x=>x.id===bk.svc)||st.cfg.services[0];
  const ds=[];for(let i=0;i<=(st.cfg.daysAhead||21);i++)ds.push(addDays(st.now.day,i));
- $("bkDays").innerHTML=ds.map(v=>{const d=new Date(v+"T12:00:00Z"),open=!!st.cfg.hours[wd(v)];return `<button type="button" data-bd="${v}" aria-pressed="${v===bk.day}" class="${open?"":"closed"}" ${open?"":"disabled"}>${v===st.now.day?"Azi":DN[d.getUTCDay()].slice(0,2)}<b>${d.getUTCDate()}</b>${MN[d.getUTCMonth()]}</button>`}).join("");
+ $("bkDays").innerHTML=ds.map(v=>{const d=new Date(v+"T12:00:00Z"),open=!!hoursOf(v);return `<button type="button" data-bd="${v}" aria-pressed="${v===bk.day}" class="${open?"":"closed"}" ${open?"":"disabled"}>${v===st.now.day?"Azi":DN[d.getUTCDay()].slice(0,2)}<b>${d.getUTCDate()}</b>${MN[d.getUTCMonth()]}</button>`}).join("");
  const busy=bkBusy(bk.day),list=bkSlots(bk.day,svc.m);
  $("bkSlots").innerHTML=list.length?list.map(x=>{const past=bk.day===st.now.day&&x<=st.now.min,taken=busy.some(([a,b])=>a<x+svc.m&&x<b);return `<button type="button" data-bt="${x}" aria-pressed="${x===bk.time}" ${past||taken?"disabled":""}>${hm(x)}</button>`}).join(""):`<p class="note">Închis în ziua asta.</p>`;
  if(bk.time!=null&&!list.includes(bk.time))bk.time=null;
  $("bkGo").disabled=bk.time==null;$("bkGo").textContent=bk.time!=null?`Programează ${pretty(bk.day).toLowerCase()}, ${hm(bk.time)}`:"Alege ora"}
 function openBook(c){bk.c=c;bk.svc=st.cfg.services[0].id;bk.time=null;bk.last=null;bk.lang=c.lang==="en"?"en":"ro";bkLangRender();
- bk.day=(()=>{for(let i=0;i<=21;i++){const v=addDays(st.now.day,i);if(st.cfg.hours[wd(v)]&&bkSlots(v,st.cfg.services[0].m).some(x=>!(v===st.now.day&&x<=st.now.min)))return v}return st.now.day})();
+ bk.day=(()=>{for(let i=0;i<=21;i++){const v=addDays(st.now.day,i);if(hoursOf(v)&&bkSlots(v,st.cfg.services[0].m).some(x=>!(v===st.now.day&&x<=st.now.min)))return v}return st.now.day})();
  $("bkTitle").textContent=c.name;$("bkPhone").textContent=c.phone;$("bkSvc").innerHTML=st.cfg.services.map(x=>`<option value="${esc(x.id)}">${esc(x.n)} · ${esc(x.p)} lei · ${esc(x.m)} min</option>`).join("");
  $("bkSvc").value=bk.svc;$("bkDone").hidden=true;say("bkMsg","");$("bkModal").hidden=false;bkRender()}
 $("bkSvc").onchange=()=>{bk.svc=$("bkSvc").value;bkRender()};
@@ -589,8 +601,27 @@ $("bkGo").onclick=async()=>{const c=bk.c,svc=st.cfg.services.find(x=>x.id===bk.s
   bk.last={day:bk.day,start:bk.time,svc:bk.svc};bkLangRender();$("bkDone").hidden=false;bk.time=null;await load();bkRender()}
  catch(err){say("bkMsg",err.message,"err");$("bkGo").disabled=false}};
 
+// ---------- program special ----------
+function spRow(x){const o=x.open;return `<div class="sp">
+ <div><label>De la</label><input type="date" data-k="from" value="${esc(x.from||"")}"></div>
+ <div><label>Până la (inclusiv)</label><input type="date" data-k="to" value="${esc(x.to||"")}"></div>
+ <div><label>În zilele astea</label><select data-k="state"><option value="open" ${o?"selected":""}>Deschis</option><option value="closed" ${o?"":"selected"}>Închis</option></select></div>
+ <div><label>De la ora</label><input type="number" min="0" max="23" data-k="h0" value="${o?o[0]:9}"></div>
+ <div><label>Până la ora</label><input type="number" min="1" max="24" data-k="h1" value="${o?o[1]:20}"></div>
+ <div class="spn"><label>Notă (doar pentru tine)</label><input data-k="note" maxlength="60" value="${esc(x.note||"")}" placeholder="ex. sărbători"></div>
+ <button class="btn danger small" type="button" data-spdel>Șterge</button></div>`}
+function renderSpecial(){$("spRows").innerHTML=(st.special||[]).length?st.special.map(spRow).join(""):`<p class="note">Nicio perioadă. Apasă „Adaugă o perioadă”.</p>`;syncSp()}
+function syncSp(){$("spRows").querySelectorAll(".sp").forEach(r=>{const closed=r.querySelector('[data-k="state"]').value==="closed";r.querySelectorAll('[data-k="h0"],[data-k="h1"]').forEach(i=>i.disabled=closed)})}
+$("spRows").addEventListener("change",e=>{if(e.target.dataset.k==="state")syncSp()});
+$("spRows").addEventListener("click",e=>{const d=e.target.closest("[data-spdel]");if(d){d.closest(".sp").remove();if(!$("spRows").querySelector(".sp"))$("spRows").innerHTML=`<p class="note">Nicio perioadă. Apasă „Adaugă o perioadă”.</p>`}});
+$("spAdd").onclick=()=>{const e=$("spRows").querySelector("p.note");if(e)e.remove();$("spRows").insertAdjacentHTML("beforeend",spRow({from:st.now.day,to:st.now.day,open:[9,20]}));syncSp()};
+$("spForm").onsubmit=async e=>{e.preventDefault();
+ const list=[...$("spRows").querySelectorAll(".sp")].map(r=>{const g=k=>r.querySelector(`[data-k="${k}"]`).value;return {from:g("from"),to:g("to")||g("from"),open:g("state")==="closed"?null:[Number(g("h0")),Number(g("h1"))],note:g("note")}});
+ if(list.some(x=>!x.from)){say("spMsg","Alege data de început la fiecare perioadă.","err");return}
+ try{const r=await api("special",{list});st.special=r.list;renderSpecial();renderAgenda();say("spMsg","Salvat. Clienții văd deja noul program pe site.","ok")}catch(err){say("spMsg",err.message,"err")}};
+
 async function start(){$("loginView").hidden=true;$("app").hidden=false;refreshPush();
- st.cfg=await api("config");fillSvc();await load(true);
+ st.cfg=await api("config");try{st.special=(await api("special")).list}catch(e){st.special=[]}fillSvc();await load(true);
  $("aDay").value=st.now.day;$("bDay").value=st.now.day;
  setInterval(()=>{if(!document.hidden)load().catch(()=>{})},20000);stampFromUrl()}
 $("setupForm").onsubmit=async e=>{e.preventDefault();if($("sPw").value!==$("sPw2").value){say("setupMsg","Parolele nu sunt la fel.","err");return}

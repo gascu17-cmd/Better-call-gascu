@@ -23,6 +23,7 @@
 :root{color-scheme:dark;--bg:#12060c;--bg2:#1c0a14;--card:#241019;--ink:#fff3f8;--mut:#d6a9bf;--pink:#ff2d8a;--pink2:#ff8cc0;--soft:#ffd1e5;--gold:#f2c94c;--line:#3d1a2b}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.specnote{margin:0 0 16px;padding:10px 14px;border-radius:12px;background:rgba(242,201,76,.12);border:1px solid rgba(242,201,76,.45);font-size:15px}
 .langbtn{border:1px solid var(--pink);background:transparent;color:var(--ink);border-radius:999px;font:700 13px "Work Sans",sans-serif;padding:4px 10px;cursor:pointer;min-height:30px}
 .langbtn:hover{background:var(--pink)}
 .opt{display:inline-block;vertical-align:middle;font:600 11px "Work Sans",sans-serif;border:1px solid var(--mut);color:var(--mut);border-radius:6px;padding:1px 6px}
@@ -205,6 +206,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   <div class="panel">
    <p class="step" data-i18n>1. Alege ziua</p>
    <div class="days" id="days"></div>
+   <p class="specnote" id="specBook" hidden></p>
    <p class="step"><span data-i18n>2. Alege ora</span> <span class="note" id="slotNote"></span></p>
    <div class="slots" id="slots"></div>
    <div class="legend"><span data-i18n>Orele tăiate sunt ocupate</span><span id="liveState">Se conectează…</span></div>
@@ -255,6 +257,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
  <div>
   <h2 data-i18n>Program</h2>
   <table><tbody id="hours"></tbody></table>
+  <div id="special"></div>
  </div>
  <div>
   <h2>Contact</h2>
@@ -382,19 +385,26 @@ async function api(path,data){const h={"content-type":"application/json"};if(ses
 const svcOf=id=>(st.cfg.services.find(x=>x.id===id)||st.cfg.services[0]);
 const dur=()=>svcOf(st.svc).m;
 const days=()=>{const out=[];for(let i=0;i<=st.cfg.daysAhead;i++)out.push(addDays(st.now.day,i));return out};
-function slotsFor(day,m){const h=st.cfg.hours[wd(day)];if(!h)return[];const out=[];for(let s=h[0]*60;s+m<=h[1]*60;s+=st.cfg.step)out.push(hm(s));return out}
+function hoursOf(day){const sp=(st.cfg.special||[]).find(x=>x.from<=day&&day<=x.to);return sp?sp.open:st.cfg.hours[wd(day)]}
+function slotsFor(day,m){const h=hoursOf(day);if(!h)return[];const out=[];for(let s=h[0]*60;s+m<=h[1]*60;s+=st.cfg.step)out.push(hm(s));return out}
 const isPast=(d,t)=>d<st.now.day||(d===st.now.day&&mins(t)<=st.now.min);
 function free(d,t,m=dur()){if(isPast(d,t))return false;const s=mins(t),e=s+m;return !st.busy.some(b=>b.d===d&&b.s<e&&s<b.e)}
 
 function renderSvc(){$("svcList").innerHTML=st.cfg.services.map(x=>`<button type="button" data-s="${esc(x.id)}" aria-pressed="${x.id===st.svc}"><span class="n">${esc(sN(x))}</span><span class="p">${esc(x.p)} lei</span><span class="d">${esc(sD(x))}</span><span class="d" style="color:var(--pink2);font-weight:600">${esc(x.m)} min</span></button>`).join("")}
-function renderDays(){$("days").innerHTML=days().map(v=>{const open=!!st.cfg.hours[wd(v)],d=new Date(v+"T12:00:00Z");return `<button type="button" data-d="${v}" aria-pressed="${v===st.day}" ${open?"":"disabled"}>${DN[d.getUTCDay()].slice(0,2)}<b>${d.getUTCDate()}</b>${MN[d.getUTCMonth()]}</button>`}).join("")}
+function renderDays(){$("days").innerHTML=days().map(v=>{const open=!!hoursOf(v),d=new Date(v+"T12:00:00Z");return `<button type="button" data-d="${v}" aria-pressed="${v===st.day}" ${open?"":"disabled"}>${DN[d.getUTCDay()].slice(0,2)}<b>${d.getUTCDate()}</b>${MN[d.getUTCMonth()]}</button>`}).join("")}
 function renderSlots(){const list=slotsFor(st.day,dur());
  $("slots").innerHTML=list.length?list.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===st.time}" ${free(st.day,t)?"":"disabled"}>${t}</button>`).join(""):`<p class="note">${tr("Închis în această zi.","Closed on this day.")}</p>`;
  $("slotNote").textContent=tr(`(${sN(svcOf(st.svc))} durează ${dur()} min)`,`(${sN(svcOf(st.svc))} takes ${dur()} min)`);
  if(st.time&&!free(st.day,st.time))st.time=null;renderTicket()}
 function renderTicket(){const x=svcOf(st.svc);$("tSvc").textContent=sN(x);$("tPrice").textContent=x.p+" lei";$("tDay").textContent=pretty(st.day);$("tTime").textContent=st.time?st.time+" – "+hm(mins(st.time)+x.m):"—";$("confirm").disabled=!st.time}
 function renderHours(){const today=wd(st.now.day),H=st.cfg.hours;$("hours").innerHTML=[1,2,3,4,5,6,0].map(i=>`<tr class="${i===today?"today":""}"><td>${DN[i]}</td><td>${H[i]?pad(H[i][0])+":00 – "+pad(H[i][1])+":00":tr("Închis","Closed")}</td></tr>`).join("");
- const h=H[today];$("todayHours").textContent=h?(st.now.min<h[1]*60?tr(`deschis ${h[0]}:00–${h[1]}:00`,`open ${h[0]}:00–${h[1]}:00`):tr("închis acum","closed now")):tr("închis azi","closed today")}
+ const h=hoursOf(st.now.day);$("todayHours").textContent=h?(st.now.min<h[1]*60?tr(`deschis ${h[0]}:00–${h[1]}:00`,`open ${h[0]}:00–${h[1]}:00`):tr("închis acum","closed now")):tr("închis azi","closed today");
+ const sp=(st.cfg.special||[]).filter(x=>x.to>=st.now.day);
+ const rng=x=>{const a=new Date(x.from+"T12:00:00Z"),b=new Date(x.to+"T12:00:00Z");if(x.from===x.to)return a.getUTCDate()+" "+MN[a.getUTCMonth()];return a.getUTCMonth()===b.getUTCMonth()?a.getUTCDate()+"–"+b.getUTCDate()+" "+MN[b.getUTCMonth()]:a.getUTCDate()+" "+MN[a.getUTCMonth()]+" – "+b.getUTCDate()+" "+MN[b.getUTCMonth()]};
+ const line=x=>`<b>${esc(rng(x))}</b>: ${x.open?pad(x.open[0])+":00 – "+pad(x.open[1])+":00":tr("închis","closed")}`;
+ $("special").innerHTML=sp.length?`<p class="step" style="margin:18px 0 8px">${tr("📅 Program special","📅 Special hours")}</p>`+sp.map(x=>`<p style="margin:0 0 6px">${line(x)}</p>`).join(""):"";
+ const soon=sp.filter(x=>x.from<=addDays(st.now.day,st.cfg.daysAhead));
+ $("specBook").hidden=!soon.length;$("specBook").innerHTML=soon.map(x=>`📅 ${tr("Program special","Special hours")} ${line(x)}`).join("<br>");}
 function renderNext(){const m=Math.min(...st.cfg.services.map(s=>s.m));for(const v of days()){for(const t of slotsFor(v,m)){if(free(v,t,m)){$("nextFree").textContent=(v===st.now.day?tr("azi","today"):pretty(v))+", "+t;return}}}$("nextFree").textContent=tr("sună-mă","call me")}
 function renderMine(){const items=mine.filter(b=>b.status==="ok"&&b.day>=st.now.day).sort((a,b)=>(a.day+hm(a.start)).localeCompare(b.day+hm(b.start)));
  $("mineBox").hidden=!items.length;
@@ -484,7 +494,7 @@ async function refresh(){try{const r=await api("/api/busy");st.busy=r.busy;st.no
 if(L)applyStatic();else{L="ro";applyStatic();$("langPick").hidden=false}
 (async()=>{
  try{const c=await api("/api/config");st.cfg=c;st.now=c.now}catch(e){$("liveState").textContent=tr("Nu mă pot conecta. Sună-mă.","Can't connect. Please call me.");return}
- st.svc=st.cfg.services[0].id;st.day=days().find(d=>st.cfg.hours[wd(d)])||st.now.day;
+ st.svc=st.cfg.services[0].id;st.day=days().find(d=>hoursOf(d))||st.now.day;
  renderContact();await refresh();
  const saved=store.get();if(saved.length){try{const r=await api("/api/mine",{items:saved});mine=r.map(x=>({...x,code:(saved.find(s=>s.id===x.id)||{}).code}));store.set(mine.filter(x=>x.status==="ok").map(({id,code})=>({id,code})));renderMine()}catch(e){}}
  await loadAccount();if(location.hash==="#cont")openAcct();
