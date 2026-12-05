@@ -250,6 +250,14 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
     <div id="hrsRows"></div>
    </div>
    <div class="panel">
+    <h2>Programări online</h2>
+    <div class="row">
+     <div><label for="cAhead">Clienții se pot programa cu atâtea zile înainte</label><input id="cAhead" type="number" min="1" max="120"></div>
+     <div><label for="cUntil">Și cel puțin până pe data (opțional)</label><input id="cUntil" type="date"></div>
+    </div>
+    <p class="note" style="margin-bottom:0" id="cAheadNote"></p>
+   </div>
+   <div class="panel">
     <h2>Card de fidelitate</h2>
     <div class="row"><div><label for="cGoal">Câte buline până la tunsul gratuit</label><input id="cGoal" type="number" min="3" max="30"></div></div>
    </div>
@@ -387,7 +395,8 @@ document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]
 
 // ---------- agenda ----------
 const roDay=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-const range=()=>{const d=st.now?st.now.day:roDay();return[d,addDays(d,30)]};
+function lastDay(){const a=addDays(st.now.day,(st.cfg&&st.cfg.daysAhead)||21);return st.cfg&&st.cfg.bookUntil&&st.cfg.bookUntil>a?st.cfg.bookUntil:a}
+const range=()=>{const d=st.now?st.now.day:roDay();let e=addDays(d,30);if(st.now&&st.cfg&&lastDay()>e)e=lastDay();return[d,e]};
 async function load(first){
  const [from,to]=range();const r=await api(`bookings?from=${addDays(from,-7)}&to=${to}`);
  st.now=r.now;
@@ -400,7 +409,7 @@ async function load(first){
  $("refreshNote").textContent="Actualizat la "+hm(st.now.min)+". Se actualizează singur la fiecare 20 de secunde.";
 }
 function renderAgenda(){
- const ds=[];for(let i=-1;i<=21;i++)ds.push(addDays(st.now.day,i));
+ const ds=[],endD=lastDay()>addDays(st.now.day,21)?lastDay():addDays(st.now.day,21);for(let d=addDays(st.now.day,-1);d<=endD;d=addDays(d,1))ds.push(d);
  $("days").innerHTML=ds.map(v=>{const d=new Date(v+"T12:00:00Z"),n=st.bookings.filter(b=>b.day===v&&b.status==="ok").length,open=st.cfg&&hoursOf(v);
   return `<button type="button" data-d="${v}" aria-pressed="${v===st.day}" class="${open?"":"closed"}">${v===st.now.day?"Azi":DN[d.getUTCDay()].slice(0,2)}<b>${d.getUTCDate()}</b>${MN[d.getUTCMonth()]}${n?`<span class="cnt">${n}</span>`:""}</button>`}).join("");
  const day=st.bookings.filter(b=>b.day===st.day);const ok=day.filter(b=>b.status==="ok");
@@ -505,13 +514,15 @@ $("blockList").onclick=async e=>{const u=e.target.closest("[data-unblock]");if(!
 function svcRow(s){return `<div class="svc"><input value="${esc(s.n)}" placeholder="Nume" data-f="n" aria-label="Nume serviciu"><input class="desc" value="${esc(s.d)}" placeholder="Ce include" data-f="d" aria-label="Ce include"><input type="number" min="0" value="${esc(s.p)}" data-f="p" aria-label="Preț în lei" title="Preț (lei)"><input type="number" min="10" step="10" value="${esc(s.m)}" data-f="m" aria-label="Durata în minute" title="Durată (min)"><button class="btn danger small" type="button" data-del>Șterge</button><input class="en" value="${esc(s.nEn||"")}" placeholder="Nume în engleză" data-f="nEn" aria-label="Nume în engleză"><input class="en en-d" value="${esc(s.dEn||"")}" placeholder="Ce include, în engleză" data-f="dEn" aria-label="Ce include, în engleză"><input type="hidden" data-f="id" value="${esc(s.id)}"></div>`}
 function renderCfg(){const c=st.cfg;$("svcRows").innerHTML=`<div class="svc note"><span>Nume</span><span class="desc">Ce include</span><span>Lei</span><span>Minute</span><span></span><span class="en" style="padding:0;grid-column:1/-1">Rândul mic de sub fiecare serviciu: textul în engleză, pentru clienții care aleg English</span></div>`+c.services.map(svcRow).join("");
  $("hrsRows").innerHTML=[1,2,3,4,5,6,0].map(i=>{const h=c.hours[i];return `<div class="hrs" data-day="${i}"><b>${DN[i]}</b><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" ${h?"checked":""} style="width:auto" data-open> deschis</label><input type="number" min="0" max="23" value="${h?h[0]:13}" data-from aria-label="De la ora"><input type="number" min="1" max="24" value="${h?h[1]:19}" data-to aria-label="Până la ora"></div>`}).join("");
- $("cPhone").value=c.phone||"";$("cAddr").value=c.address||"";$("cGoal").value=c.loyaltyGoal||10}
+ $("cPhone").value=c.phone||"";$("cAddr").value=c.address||"";$("cGoal").value=c.loyaltyGoal||10;$("cAhead").value=c.daysAhead||21;$("cUntil").value=c.bookUntil||"";aheadNote()}
+function aheadNote(){const a=Number($("cAhead").value)||21,u=$("cUntil").value,auto=addDays(st.now.day,a),last=u&&u>auto?u:auto;$("cAheadNote").textContent="Acum clienții se pot programa până pe "+pretty(last).toLowerCase()+"."}
+$("cAhead").oninput=aheadNote;$("cUntil").oninput=aheadNote;
 $("addSvc").onclick=()=>$("svcRows").insertAdjacentHTML("beforeend",svcRow({id:"s"+Date.now().toString(36),n:"",d:"",p:0,m:30}));
 $("svcRows").onclick=e=>{const d=e.target.closest("[data-del]");if(d)d.closest(".svc").remove()};
 $("cfgForm").onsubmit=async e=>{e.preventDefault();
  const services=[...$("svcRows").querySelectorAll(".svc")].filter(r=>r.querySelector('[data-f="n"]')).map(r=>{const o={};r.querySelectorAll("[data-f]").forEach(i=>o[i.dataset.f]=i.value);return o});
  const hours={};$("hrsRows").querySelectorAll(".hrs").forEach(r=>{hours[r.dataset.day]=r.querySelector("[data-open]").checked?[Number(r.querySelector("[data-from]").value),Number(r.querySelector("[data-to]").value)]:null});
- try{st.cfg=await api("config",{services,hours,phone:$("cPhone").value,address:$("cAddr").value,loyaltyGoal:Number($("cGoal").value)});renderCfg();fillSvc();renderAgenda();say("cfgMsg","Salvat. Site-ul arată deja noile setări.","ok")}catch(err){say("cfgMsg",err.message,"err")}};
+ try{st.cfg=await api("config",{services,hours,phone:$("cPhone").value,address:$("cAddr").value,loyaltyGoal:Number($("cGoal").value),daysAhead:Number($("cAhead").value),bookUntil:$("cUntil").value});renderCfg();fillSvc();renderAgenda();say("cfgMsg","Salvat. Site-ul arată deja noile setări.","ok")}catch(err){say("cfgMsg",err.message,"err")}};
 function fillSvc(){$("aSvc").innerHTML=st.cfg.services.map(s=>`<option value="${esc(s.id)}">${esc(s.n)} · ${esc(s.p)} lei · ${esc(s.m)} min</option>`).join("")}
 
 // ---------- telegram ----------
@@ -589,7 +600,7 @@ function bkBusy(day){return [...st.bookings.filter(b=>b.day===day&&b.status==="o
 function hoursOf(day){const sp=(st.special||[]).find(x=>x.from<=day&&day<=x.to);return sp?sp.open:st.cfg.hours[wd(day)]}
 function bkSlots(day,m){const h=hoursOf(day);if(!h)return[];const out=[];for(let x=h[0]*60;x+m<=h[1]*60;x+=st.cfg.step||20)out.push(x);return out}
 function bkRender(){const svc=st.cfg.services.find(x=>x.id===bk.svc)||st.cfg.services[0];
- const ds=[];for(let i=0;i<=(st.cfg.daysAhead||21);i++)ds.push(addDays(st.now.day,i));
+ const ds=[];for(let d=st.now.day;d<=lastDay();d=addDays(d,1))ds.push(d);
  $("bkDays").innerHTML=ds.map(v=>{const d=new Date(v+"T12:00:00Z"),open=!!hoursOf(v);return `<button type="button" data-bd="${v}" aria-pressed="${v===bk.day}" class="${open?"":"closed"}" ${open?"":"disabled"}>${v===st.now.day?"Azi":DN[d.getUTCDay()].slice(0,2)}<b>${d.getUTCDate()}</b>${MN[d.getUTCMonth()]}</button>`}).join("");
  const busy=bkBusy(bk.day),list=bkSlots(bk.day,svc.m);
  $("bkSlots").innerHTML=list.length?list.map(x=>{const past=bk.day===st.now.day&&x<=st.now.min,taken=busy.some(([a,b])=>a<x+svc.m&&x<b);return `<button type="button" data-bt="${x}" aria-pressed="${x===bk.time}" ${past||taken?"disabled":""}>${hm(x)}</button>`}).join(""):`<p class="note">Închis în ziua asta.</p>`;

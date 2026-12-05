@@ -361,7 +361,7 @@ const EN={
 "Alege un PIN de 4 cifre":"Choose a 4-digit PIN","Salut,":"Hi,","Card de fidelitate":"Loyalty card","Ieși din cont":"Log out"};
 const ERR_EN=[["Serviciul nu există.","This service doesn't exist."],["Scrie-ți numele.","Please enter your name."],["Scrie un număr de telefon valid.","Please enter a valid phone number."],
 ["Ziua sau ora nu sunt valide.","Invalid day or time."],["În ziua aceasta e închis.","Closed on this day."],["Ora nu e în program.","This time is outside opening hours."],["Ora a trecut deja.","This time has already passed."],
-[/^Poți programa doar în următoarele (\d+) zile\.$/,"You can only book within the next $1 days."],["Ai deja 3 programări active. Sună-mă pentru mai multe.","You already have 3 active bookings. Call me for more."],
+[/^Poți programa doar în următoarele (\d+) zile\.$/,"You can only book within the next $1 days."],[/^Poți programa până pe ([\d.]+)\.$/,"You can book up to $1."],["Ai deja 3 programări active. Sună-mă pentru mai multe.","You already have 3 active bookings. Call me for more."],
 ["Ora asta nu mai e liberă. Alege alta.","This time is no longer available. Please pick another."],["Programarea nu a fost găsită.","Booking not found."],["Eroare pe server. Încearcă din nou.","Server error. Please try again."],
 ["Eroare de rețea.","Network error."],["PIN-ul trebuie să aibă exact 4 cifre.","The PIN must be exactly 4 digits."],["Există deja un cont cu numărul ăsta. Intră cu PIN-ul tău.","An account with this number already exists. Log in with your PIN."],
 [/^Ai deja card de fidelitate la Gașcu\./,"You already have a loyalty card with Gașcu. Open your card link (sent on WhatsApp) and create your account from there, or ask Gașcu for the link."],
@@ -384,7 +384,8 @@ async function api(path,data){const h={"content-type":"application/json"};if(ses
 
 const svcOf=id=>(st.cfg.services.find(x=>x.id===id)||st.cfg.services[0]);
 const dur=()=>svcOf(st.svc).m;
-const days=()=>{const out=[];for(let i=0;i<=st.cfg.daysAhead;i++)out.push(addDays(st.now.day,i));return out};
+const lastDay=()=>{const a=addDays(st.now.day,st.cfg.daysAhead);return st.cfg.bookUntil&&st.cfg.bookUntil>a?st.cfg.bookUntil:a};
+const days=()=>{const out=[],L2=lastDay();for(let d=st.now.day;d<=L2;d=addDays(d,1))out.push(d);return out};
 function extraOf(day){const sp=(st.cfg.special||[]).find(x=>x.from<=day&&day<=x.to);return sp&&sp.surcharge>0?sp.surcharge:0}
 function hoursOf(day){const sp=(st.cfg.special||[]).find(x=>x.from<=day&&day<=x.to);return sp?sp.open:st.cfg.hours[wd(day)]}
 function slotsFor(day,m){const h=hoursOf(day);if(!h)return[];const out=[];for(let s=h[0]*60;s+m<=h[1]*60;s+=st.cfg.step)out.push(hm(s));return out}
@@ -404,7 +405,7 @@ function renderHours(){const today=wd(st.now.day),H=st.cfg.hours;$("hours").inne
  const rng=x=>{const a=new Date(x.from+"T12:00:00Z"),b=new Date(x.to+"T12:00:00Z");if(x.from===x.to)return a.getUTCDate()+" "+MN[a.getUTCMonth()];return a.getUTCMonth()===b.getUTCMonth()?a.getUTCDate()+"–"+b.getUTCDate()+" "+MN[b.getUTCMonth()]:a.getUTCDate()+" "+MN[a.getUTCMonth()]+" – "+b.getUTCDate()+" "+MN[b.getUTCMonth()]};
  const line=x=>`<b>${esc(rng(x))}</b>: ${x.open?pad(x.open[0])+":00 – "+pad(x.open[1])+":00":tr("închis","closed")}${x.open&&x.surcharge>0?tr(` · toate serviciile +${x.surcharge} lei`,` · all services +${x.surcharge} lei`):""}`;
  $("special").innerHTML=sp.length?`<p class="step" style="margin:18px 0 8px">${tr("📅 Program special","📅 Special hours")}</p>`+sp.map(x=>`<p style="margin:0 0 6px">${line(x)}</p>`).join(""):"";
- const soon=sp.filter(x=>x.from<=addDays(st.now.day,st.cfg.daysAhead));
+ const soon=sp.filter(x=>x.from<=lastDay());
  $("specBook").hidden=!soon.length;$("specBook").innerHTML=soon.map(x=>`📅 ${tr("Program special","Special hours")} ${line(x)}`).join("<br>");}
 function renderNext(){const m=Math.min(...st.cfg.services.map(s=>s.m));for(const v of days()){for(const t of slotsFor(v,m)){if(free(v,t,m)){$("nextFree").textContent=(v===st.now.day?tr("azi","today"):pretty(v))+", "+t;return}}}$("nextFree").textContent=tr("sună-mă","call me")}
 function renderMine(){const items=mine.filter(b=>b.status==="ok"&&b.day>=st.now.day).sort((a,b)=>(a.day+hm(a.start)).localeCompare(b.day+hm(b.start)));

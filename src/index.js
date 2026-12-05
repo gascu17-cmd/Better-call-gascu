@@ -17,6 +17,7 @@ const DEFAULTS = {
   hours: { 0: null, 1: [13, 19], 2: [13, 19], 3: [13, 19], 4: [13, 19], 5: [13, 19], 6: [13, 19] },
   step: 20,
   daysAhead: 21,
+  bookUntil: "", // dacă e setată: programările sunt deschise cel puțin până la data asta
   loyaltyGoal: 10, // buline pe card; după ele, următorul tuns e gratuit
   phone: "0747 754 936",
   address: "",
@@ -43,6 +44,12 @@ async function ensureSchema(db) {
     try { await db.prepare(sql).run(); } catch (e) { /* coloana există deja */ }
   }
   await db.prepare("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, card_id TEXT NOT NULL, created TEXT NOT NULL)").run();
+  // cererea frizerului: programări deschise până pe 31 decembrie 2026 (o singură dată; se poate schimba din agendă)
+  if (!(await getSetting(db, "cfg_until_2026_12_31", null))) {
+    const c = (await getSetting(db, "config", null)) || {};
+    if (!c.bookUntil || c.bookUntil < "2026-12-31") await setSetting(db, "config", { ...c, bookUntil: "2026-12-31" });
+    await setSetting(db, "cfg_until_2026_12_31", true);
+  }
   schemaReady = true;
 }
 
@@ -61,6 +68,7 @@ const SPECIAL_SEED = [
   { from: "2026-12-20", to: "2026-12-23", open: [9, 20], note: "Program de sărbători" },
   { from: "2026-12-24", to: "2026-12-24", open: [9, 13], surcharge: 50, note: "Ajunul Crăciunului" },
   { from: "2026-12-25", to: "2026-12-26", open: null, note: "Crăciun" },
+  { from: "2026-12-31", to: "2026-12-31", open: [9, 15], note: "Revelion" },
 ];
 const AJUN = { from: "2026-12-24", to: "2026-12-24", open: [9, 13], surcharge: 50, note: "Ajunul Crăciunului" };
 // pune Ajunul (24 dec) separat, tăind din perioada care îl cuprindea deja
@@ -76,7 +84,10 @@ function withAjun(list) {
 }
 // Perioade adăugate la cererea frizerului după ce lista exista deja: se adaugă o singură dată
 // (dacă le șterge din agendă, nu mai apar), și doar dacă zilele nu au deja alt program special.
-const SPECIAL_ADD = [{ key: "sp_add_craciun_2026", entry: { from: "2026-12-25", to: "2026-12-26", open: null, note: "Crăciun" } }];
+const SPECIAL_ADD = [
+  { key: "sp_add_craciun_2026", entry: { from: "2026-12-25", to: "2026-12-26", open: null, note: "Crăciun" } },
+  { key: "sp_add_revelion_2026", entry: { from: "2026-12-31", to: "2026-12-31", open: [9, 15], note: "Revelion" } },
+];
 async function getSpecial(db) {
   let list = await getSetting(db, "special", null);
   if (Array.isArray(list) && !(await getSetting(db, "sp_ajun_2026", null))) {
@@ -126,6 +137,8 @@ function nowRO() {
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const weekday = (day) => new Date(day + "T12:00:00Z").getUTCDay();
 function addDays(day, n) { const d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+// ultima zi în care se poate face o programare: cel puțin daysAhead zile, sau până la bookUntil
+const lastBookDay = (cfg, today) => { const a = addDays(today, cfg.daysAhead); return cfg.bookUntil && cfg.bookUntil > a ? cfg.bookUntil : a; };
 const hm = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 const DN = ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"];
 const prettyDay = (day) => { const [y, mo, d] = day.split("-"); return `${DN[weekday(day)]}, ${Number(d)}.${mo}`; };
@@ -283,7 +296,8 @@ async function book(req, env, ctx) {
   if (!hours) return err("În ziua aceasta e închis.");
   if (start < hours[0] * 60 || end > hours[1] * 60 || (start - hours[0] * 60) % cfg.step) return err("Ora nu e în program.");
   if (day < now.day || (day === now.day && start <= now.min)) return err("Ora a trecut deja.");
-  if (day > addDays(now.day, cfg.daysAhead)) return err("Poți programa doar în următoarele " + cfg.daysAhead + " zile.");
+  const last = lastBookDay(cfg, now.day);
+  if (day > last) return err(`Poți programa până pe ${Number(last.slice(8))}.${last.slice(5, 7)}.${last.slice(0, 4)}.`);
 
   const digits = phone.replace(/\D/g, "");
   const active = await db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE status = 'ok' AND day >= ? AND replace(replace(replace(phone,' ',''),'-',''),'+','') LIKE ?")
@@ -671,7 +685,9 @@ async function admin(req, env, url) {
       hours[d] = Array.isArray(h) && h[1] > h[0] && h[0] >= 0 && h[1] <= 24 ? [Math.round(h[0]), Math.round(h[1])] : null;
     }
     const goal = Math.round(Number(b.loyaltyGoal ?? cur.loyaltyGoal));
-    const next = { services, hours, step: cur.step, daysAhead: cur.daysAhead, loyaltyGoal: goal >= 3 && goal <= 30 ? goal : cur.loyaltyGoal, phone: clean(b.phone ?? cur.phone, 30), address: clean(b.address ?? cur.address, 120) };
+    const da = Math.round(Number(b.daysAhead ?? cur.daysAhead));
+    const until = b.bookUntil === undefined ? cur.bookUntil : DAY_RE.test(String(b.bookUntil)) ? String(b.bookUntil) : "";
+    const next = { services, hours, step: cur.step, daysAhead: da >= 1 && da <= 120 ? da : cur.daysAhead, bookUntil: until, loyaltyGoal: goal >= 3 && goal <= 30 ? goal : cur.loyaltyGoal, phone: clean(b.phone ?? cur.phone, 30), address: clean(b.address ?? cur.address, 120) };
     await setSetting(db, "config", next);
     return json(next);
   }
@@ -753,7 +769,7 @@ export default {
         const cfg = await getConfig(env.DB);
         const now = nowRO();
         const special = (await getSpecial(env.DB)).filter((x) => x.to >= now.day);
-        return json({ services: cfg.services, hours: cfg.hours, special, step: cfg.step, daysAhead: cfg.daysAhead, phone: cfg.phone, address: cfg.address, now });
+        return json({ services: cfg.services, hours: cfg.hours, special, step: cfg.step, daysAhead: cfg.daysAhead, bookUntil: cfg.bookUntil, lastDay: lastBookDay(cfg, now.day), phone: cfg.phone, address: cfg.address, now });
       }
       if (url.pathname === "/api/busy") {
         const now = nowRO();
