@@ -30,6 +30,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS card_log (id TEXT PRIMARY KEY, card_id TEXT NOT NULL, ts TEXT NOT NULL, kind TEXT NOT NULL, booking_id TEXT)`,
   `CREATE INDEX IF NOT EXISTS card_log_card ON card_log(card_id, ts)`,
   `CREATE INDEX IF NOT EXISTS card_log_booking ON card_log(booking_id)`,
+  `CREATE TABLE IF NOT EXISTS prizes (id TEXT PRIMARY KEY, card_id TEXT NOT NULL, label TEXT NOT NULL, label_en TEXT, created TEXT NOT NULL, used TEXT)`,
+  `CREATE INDEX IF NOT EXISTS prizes_card ON prizes(card_id, created)`,
   `CREATE TABLE IF NOT EXISTS blocks (id TEXT PRIMARY KEY, day TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL, note TEXT)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, label TEXT, created TEXT NOT NULL)`,
@@ -40,7 +42,7 @@ async function ensureSchema(db) {
   if (schemaReady) return;
   await db.batch(SCHEMA.map((s) => db.prepare(s)));
   // coloane adăugate după prima versiune (conturi clienți, beta)
-  for (const sql of ["ALTER TABLE cards ADD COLUMN pin TEXT", "ALTER TABLE cards ADD COLUMN fails INTEGER NOT NULL DEFAULT 0", "ALTER TABLE cards ADD COLUMN locked_until TEXT", "ALTER TABLE cards ADD COLUMN lang TEXT", "ALTER TABLE bookings ADD COLUMN lang TEXT"]) {
+  for (const sql of ["ALTER TABLE cards ADD COLUMN pin TEXT", "ALTER TABLE cards ADD COLUMN fails INTEGER NOT NULL DEFAULT 0", "ALTER TABLE cards ADD COLUMN locked_until TEXT", "ALTER TABLE cards ADD COLUMN lang TEXT", "ALTER TABLE bookings ADD COLUMN lang TEXT", "ALTER TABLE cards ADD COLUMN wheel_cycle INTEGER"]) {
     try { await db.prepare(sql).run(); } catch (e) { /* coloana există deja */ }
   }
   await db.prepare("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, card_id TEXT NOT NULL, created TEXT NOT NULL)").run();
@@ -446,8 +448,49 @@ async function ics(req, env, url) {
 const phoneKey = (p) => String(p || "").replace(/\D/g, "").slice(-9);
 async function cardView(db, row) {
   const cfg = await getConfig(db);
-  return { id: row.id, name: row.name, phone: row.phone, stamps: row.stamps, goal: cfg.loyaltyGoal, visits: row.visits, rewards: row.rewards, ready: row.stamps >= cfg.loyaltyGoal, updated: row.updated, hasPin: !!row.pin, lang: row.lang === "en" ? "en" : "ro" };
+  const wheel = await getWheel(db);
+  return { id: row.id, name: row.name, phone: row.phone, stamps: row.stamps, goal: cfg.loyaltyGoal, visits: row.visits, rewards: row.rewards, ready: row.stamps >= cfg.loyaltyGoal, updated: row.updated, hasPin: !!row.pin, lang: row.lang === "en" ? "en" : "ro", wheelAt: wheel.enabled ? wheel.at : 0, wheel: wheelEligible(row, wheel) };
 }
+// ---- roata norocului: la N buline (implicit 5) clientul învârte o dată pe card ----
+// Premiile de aici sunt exemple; frizerul le schimbă din agendă (Prețuri și program → Roata norocului).
+const WHEEL_DEFAULT = {
+  enabled: true,
+  at: 5,
+  prizes: [
+    { id: "p10", l: "10% reducere", e: "10% off", w: 30 },
+    { id: "l20", l: "20 lei reducere", e: "20 lei off", w: 20 },
+    { id: "spr", l: "Sprâncene gratis", e: "Free eyebrows", w: 15 },
+    { id: "sty", l: "Styling gratis", e: "Free styling", w: 15 },
+    { id: "cea", l: "Ceară de păr cadou", e: "Free hair wax", w: 10 },
+    { id: "p50", l: "50% reducere", e: "50% off", w: 7 },
+    { id: "tun", l: "Tuns gratis", e: "Free haircut", w: 3 },
+  ],
+};
+async function getWheel(db) {
+  const w = await getSetting(db, "wheel", null);
+  return w && Array.isArray(w.prizes) && w.prizes.length >= 2 ? { ...WHEEL_DEFAULT, ...w } : WHEEL_DEFAULT;
+}
+const wheelEligible = (row, wheel) => !!wheel.enabled && row.stamps >= wheel.at && (row.wheel_cycle === null || row.wheel_cycle === undefined || row.wheel_cycle !== row.rewards);
+async function spinWheel(env, db, row, origin, ctx) {
+  const wheel = await getWheel(db);
+  if (!wheelEligible(row, wheel)) return { error: row.stamps < wheel.at ? `Roata se deblochează la ${wheel.at} buline.` : "Ai învârtit deja roata pe cardul ăsta." };
+  // marcăm întâi învârtirea, ca să nu se poată învârti de două ori în același timp
+  const lock = await db.prepare("UPDATE cards SET wheel_cycle = rewards WHERE id = ? AND stamps >= ? AND (wheel_cycle IS NULL OR wheel_cycle <> rewards)").bind(row.id, wheel.at).run();
+  if (!lock.meta.changes) return { error: "Ai învârtit deja roata pe cardul ăsta." };
+  const total = wheel.prizes.reduce((a, x) => a + Math.max(0, Number(x.w) || 0), 0) || 1;
+  const r = (crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * total;
+  let acc = 0, index = wheel.prizes.length - 1;
+  for (let i = 0; i < wheel.prizes.length; i++) { acc += Math.max(0, Number(wheel.prizes[i].w) || 0); if (r < acc) { index = i; break; } }
+  const prize = wheel.prizes[index];
+  const pid = rid(10);
+  await db.prepare("INSERT INTO prizes (id, card_id, label, label_en, created) VALUES (?, ?, ?, ?, ?)").bind(pid, row.id, prize.l, prize.e || "", new Date().toISOString()).run();
+  ctx.waitUntil(notify(env, db, "🎡 Roata norocului", `${row.name} (${row.phone}) a câștigat: ${prize.l}`, origin));
+  return { index, prize: { l: prize.l, e: prize.e || "" }, prizeId: pid };
+}
+async function cardPrizes(db, cardId) {
+  return (await db.prepare("SELECT id, label, label_en, created, used FROM prizes WHERE card_id = ? ORDER BY created DESC LIMIT 20").bind(cardId).all()).results;
+}
+
 async function publicCard(env, url) {
   const id = url.searchParams.get("id") || "";
   const row = id.length >= 10 ? await env.DB.prepare("SELECT * FROM cards WHERE id = ?").bind(id).first() : null;
@@ -455,7 +498,10 @@ async function publicCard(env, url) {
   const v = await cardView(env.DB, row);
   const log = (await env.DB.prepare("SELECT ts, kind FROM card_log WHERE card_id = ? ORDER BY ts DESC LIMIT 12").bind(row.id).all()).results;
   const cfg = await getConfig(env.DB);
-  return json({ name: v.name, stamps: v.stamps, goal: v.goal, visits: v.visits, rewards: v.rewards, ready: v.ready, log, phone: cfg.phone, hasPin: v.hasPin });
+  const wheel = await getWheel(env.DB);
+  return json({ name: v.name, stamps: v.stamps, goal: v.goal, visits: v.visits, rewards: v.rewards, ready: v.ready, log, phone: cfg.phone, hasPin: v.hasPin,
+    wheel: { enabled: !!wheel.enabled, at: wheel.at, slices: wheel.prizes.map((x) => ({ l: x.l, e: x.e || "" })), eligible: wheelEligible(row, wheel) },
+    prizes: await cardPrizes(env.DB, row.id) });
 }
 async function findOrCreateCard(db, name, phone, lang) {
   const key = phoneKey(phone);
@@ -545,6 +591,22 @@ async function adminCards(req, env, p, url) {
       db.prepare("UPDATE cards SET stamps = MAX(0, stamps - 1), visits = MAX(0, visits - 1), updated = ? WHERE id = ?").bind(new Date().toISOString(), row.id),
     ]);
     return json(await cardView(db, await one(row.id)));
+  }
+  if (p === "/cards/prizes" && req.method === "GET") {
+    return json({ prizes: await cardPrizes(db, url.searchParams.get("id") || "") });
+  }
+  if (p === "/cards/prize-use" && req.method === "POST") {
+    const b = await body(req);
+    await db.prepare("UPDATE prizes SET used = ? WHERE id = ?").bind(b.undo ? null : new Date().toISOString(), String(b.prizeId || "")).run();
+    return json({ ok: true });
+  }
+  if (p === "/cards/spin" && req.method === "POST") {
+    const b = await body(req);
+    const row = await one(b.id);
+    if (!row) return err("Cardul nu a fost găsit.", 404);
+    const r = await spinWheel(env, db, row, url.origin, { waitUntil: () => {} });
+    if (r.error) return err(r.error, 409);
+    return json(r);
   }
   if (p === "/cards/redeem" && req.method === "POST") {
     const b = await body(req);
@@ -653,6 +715,21 @@ async function admin(req, env, url) {
   }
   if (p === "/config" && req.method === "GET") return json(await getConfig(db));
   if (p === "/special" && req.method === "GET") return json({ list: await getSpecial(db) });
+  if (p === "/wheel" && req.method === "GET") return json(await getWheel(db));
+  if (p === "/wheel" && req.method === "POST") {
+    const b = await body(req);
+    const prizes = (Array.isArray(b.prizes) ? b.prizes : []).slice(0, 12).map((x, i) => ({
+      id: clean(x.id, 20).replace(/[^a-z0-9_-]/gi, "") || "x" + i, l: clean(x.l, 28), e: clean(x.e, 28), w: Math.max(0, Math.min(1000, Math.round(Number(x.w) || 0))),
+    })).filter((x) => x.l);
+    if (prizes.length < 2) return err("Roata trebuie să aibă cel puțin 2 premii.");
+    if (!prizes.some((x) => x.w > 0)) return err("Măcar un premiu trebuie să aibă șanse mai mari ca 0.");
+    const cfg = await getConfig(db);
+    const at = Math.round(Number(b.at) || 5);
+    if (at < 1 || at >= cfg.loyaltyGoal) return err(`Roata trebuie să vină înainte de tunsul gratuit (între 1 și ${cfg.loyaltyGoal - 1} buline).`);
+    const w = { enabled: !!b.enabled, at, prizes };
+    await setSetting(db, "wheel", w);
+    return json(w);
+  }
   if (p === "/special" && req.method === "POST") {
     const b = await body(req);
     const list = (Array.isArray(b.list) ? b.list : []).slice(0, 60).map((x) => {
@@ -780,6 +857,14 @@ export default {
       if (url.pathname === "/api/mine" && req.method === "POST") return await clientStatus(req, env);
       if (url.pathname === "/api/ics" && req.method === "GET") return await ics(req, env, url);
       if (url.pathname === "/api/card" && req.method === "GET") return await publicCard(env, url);
+      if (url.pathname === "/api/card/spin" && req.method === "POST") {
+        const b = await body(req);
+        const id = String(b.id || "");
+        const row = id.length >= 10 ? await env.DB.prepare("SELECT * FROM cards WHERE id = ?").bind(id).first() : null;
+        if (!row) return err("Cardul nu a fost găsit.", 404);
+        const r = await spinWheel(env, env.DB, row, url.origin, ctx);
+        return r.error ? err(r.error, 409) : json(r);
+      }
       if (url.pathname.startsWith("/api/account/")) return await account(req, env, url, ctx);
       if (url.pathname === "/api/setup" && req.method === "GET") return json({ needed: await setupNeeded(env) });
       if (url.pathname === "/api/setup" && req.method === "POST") {
