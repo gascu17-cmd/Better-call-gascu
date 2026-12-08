@@ -457,13 +457,13 @@ const WHEEL_DEFAULT = {
   enabled: true,
   at: 5,
   prizes: [
-    { id: "p10", l: "10% reducere", e: "10% off", w: 30 },
-    { id: "l20", l: "20 lei reducere", e: "20 lei off", w: 20 },
-    { id: "spr", l: "Sprâncene gratis", e: "Free eyebrows", w: 15 },
-    { id: "sty", l: "Styling gratis", e: "Free styling", w: 15 },
-    { id: "cea", l: "Ceară de păr cadou", e: "Free hair wax", w: 10 },
+    { id: "p10", l: "10% reducere", e: "10% off", w: 35 },
+    { id: "l20", l: "20 lei reducere", e: "20 lei off", w: 25 },
+    { id: "spr", l: "Sprâncene gratis", e: "Free eyebrows", w: 18 },
+    { id: "pst", l: "Produs styling cadou", e: "Free styling product", w: 11, d: "Produs de styling cadou, la alegere", de: "Free styling product of your choice" },
     { id: "p50", l: "50% reducere", e: "50% off", w: 7 },
     { id: "tun", l: "Tuns gratis", e: "Free haircut", w: 3 },
+    { id: "vip", l: "Tuns VIP gratis", e: "Free VIP cut", w: 1 },
   ],
 };
 async function getWheel(db) {
@@ -483,9 +483,9 @@ async function spinWheel(env, db, row, origin, ctx) {
   for (let i = 0; i < wheel.prizes.length; i++) { acc += Math.max(0, Number(wheel.prizes[i].w) || 0); if (r < acc) { index = i; break; } }
   const prize = wheel.prizes[index];
   const pid = rid(10);
-  await db.prepare("INSERT INTO prizes (id, card_id, label, label_en, created) VALUES (?, ?, ?, ?, ?)").bind(pid, row.id, prize.l, prize.e || "", new Date().toISOString()).run();
-  ctx.waitUntil(notify(env, db, "🎡 Roata norocului", `${row.name} (${row.phone}) a câștigat: ${prize.l}`, origin));
-  return { index, prize: { l: prize.l, e: prize.e || "" }, prizeId: pid };
+  await db.prepare("INSERT INTO prizes (id, card_id, label, label_en, created) VALUES (?, ?, ?, ?, ?)").bind(pid, row.id, prize.d || prize.l, prize.de || prize.e || "", new Date().toISOString()).run();
+  ctx.waitUntil(notify(env, db, "🎡 Roata norocului", `${row.name} (${row.phone}) a câștigat: ${prize.d || prize.l}`, origin));
+  return { index, prize: { l: prize.d || prize.l, e: prize.de || prize.e || "" }, prizeId: pid };
 }
 async function cardPrizes(db, cardId) {
   return (await db.prepare("SELECT id, label, label_en, created, used FROM prizes WHERE card_id = ? ORDER BY created DESC LIMIT 20").bind(cardId).all()).results;
@@ -719,7 +719,7 @@ async function admin(req, env, url) {
   if (p === "/wheel" && req.method === "POST") {
     const b = await body(req);
     const prizes = (Array.isArray(b.prizes) ? b.prizes : []).slice(0, 12).map((x, i) => ({
-      id: clean(x.id, 20).replace(/[^a-z0-9_-]/gi, "") || "x" + i, l: clean(x.l, 28), e: clean(x.e, 28), w: Math.max(0, Math.min(1000, Math.round(Number(x.w) || 0))),
+      id: clean(x.id, 20).replace(/[^a-z0-9_-]/gi, "") || "x" + i, l: clean(x.l, 28), e: clean(x.e, 28), d: clean(x.d, 60), de: clean(x.de, 60), w: Math.max(0, Math.min(1000, Math.round(Number(x.w) || 0))),
     })).filter((x) => x.l);
     if (prizes.length < 2) return err("Roata trebuie să aibă cel puțin 2 premii.");
     if (!prizes.some((x) => x.w > 0)) return err("Măcar un premiu trebuie să aibă șanse mai mari ca 0.");
