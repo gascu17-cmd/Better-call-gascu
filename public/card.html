@@ -110,6 +110,7 @@ input.pin{width:7.5em;font:20px "Work Sans";letter-spacing:.4em;text-align:cente
   <div class="panel" id="prizeBox" hidden>
    <h2 id="pTitle"></h2>
    <ul class="hist" id="prizeList"></ul>
+   <p class="note" id="prizeNote" style="margin:10px 0 0"></p>
   </div>
 
   <div class="panel">
@@ -213,14 +214,14 @@ function renderWheel(c){const w=c.wheel;if(!w||!w.enabled){$("wheelBox").hidden=
 $("spinBtn").onclick=async()=>{if(spinning)return;spinning=true;$("spinBtn").disabled=true;$("spinBtn").textContent=tr("Se învârte…","Spinning…");
  try{const r=await fetch("/api/card/spin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id})});const j=await r.json().catch(()=>({}));
   if(!r.ok){spinning=false;$("wText").textContent=L==="en"?"You've already spun the wheel on this card.":(j.error||"Eroare.");$("spinBtn").hidden=true;return}
-  const n=last.wheel.slices.length,seg=360/n,center=(j.index+0.5)*seg,jit=(Math.random()-0.5)*seg*0.6;
+  const n=last.wheel.slices.length,seg=360/n,center=(j.index+0.5)*seg,jit=(Math.random()-0.5)*seg*0.4;
   const el=$("wSpin");el.style.transition="";void el.offsetWidth;el.style.transform=`rotate(${360*7-center+jit}deg)`;
   const done=()=>{spinning=false;showRes=true;$("spinBtn").hidden=true;const lbl=L==="en"&&j.prize.e?j.prize.e:j.prize.l;
-   $("wRes").hidden=false;$("wRes").innerHTML=`${tr("🎉 Ai câștigat:","🎉 You won:")}<div class="disp">${esc(lbl)}</div><span style="font-weight:500">${tr("Premiul e salvat pe cardul tău. Arată-l lui Gașcu la următoarea vizită.","The prize is saved on your card. Show it to Gașcu on your next visit.")}</span>`;
+   $("wRes").hidden=false;$("wRes").innerHTML=`${tr("🎉 Ai câștigat:","🎉 You won:")}<div class="disp">${esc(lbl)}</div><span style="font-weight:500">${tr("Premiul e salvat pe cardul tău. Arată-l lui Gașcu la următoarea vizită. Nu expiră, dar nu se poate combina cu tunsul gratuit.","The prize is saved on your card. Show it to Gașcu on your next visit. It doesn't expire, but can't be combined with the free haircut.")}</span>`;
    try{navigator.vibrate&&navigator.vibrate([80,60,80,60,200])}catch(e){}load()};
   let fired=false;const fin=()=>{if(!fired){fired=true;done()}};el.addEventListener("transitionend",fin,{once:true});setTimeout(fin,6000)}
  catch(e){spinning=false;$("spinBtn").disabled=false;$("spinBtn").textContent=tr("🎡 Învârte roata","🎡 Spin the wheel")}};
-function renderPrizes(c){const ps=c.prizes||[];$("prizeBox").hidden=!ps.length;if(!ps.length)return;$("pTitle").textContent=tr("🎁 Premiile tale","🎁 Your prizes");
+function renderPrizes(c){const ps=c.prizes||[];$("prizeBox").hidden=!ps.length;if(!ps.length)return;$("pTitle").textContent=tr("🎁 Premiile tale","🎁 Your prizes");$("prizeNote").textContent=tr("Premiile nu expiră și nu se pot combina cu tunsul gratuit.","Prizes don't expire and can't be combined with the free haircut.");
  $("prizeList").innerHTML=ps.map(p=>{const d=new Date(p.used||p.created);const lbl=L==="en"&&p.label_en?p.label_en:p.label;
   return `<li class="prz"><span><b>${esc(lbl)}</b><br><span class="note">${p.used?tr("folosit pe ","used on ")+d.getDate()+" "+MN[d.getMonth()]:tr("Arată-l lui Gașcu la următoarea vizită","Show it to Gașcu on your next visit")}</span></span><span class="tag ${p.used?"used":""}">${p.used?tr("folosit","used"):tr("activ","active")}</span></li>`}).join("")}
 

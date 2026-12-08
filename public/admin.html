@@ -88,6 +88,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-col
 .cbar i.on{background:var(--pink);border-color:var(--pink)}
 .cbar i.free{border-color:var(--gold)}
 .cbar i.free.on{background:var(--gold)}
+.cbar i.wh{border-color:var(--gold)}
+.mdots span.wh{border-color:var(--gold);border-style:solid;font-size:16px}
+.cmwheel{margin-top:14px;padding:14px;border-radius:16px;border:1px solid var(--gold);background:rgba(242,201,76,.07)}
+.plist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.plist li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.wrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,1.6fr) 80px 56px auto;gap:8px;align-items:center;margin-bottom:8px}
+.wrow .pct{font-weight:700;color:var(--gold);text-align:right}
+@media(max-width:760px){.wrow{grid-template-columns:1fr 1fr}.wrow .full{grid-column:1/-1}}
 .btn.stamp{background:transparent;color:var(--ink);border-color:var(--pink)}
 .btn.stamped{background:transparent;border-color:var(--line);color:var(--mut)}
 @media(max-width:420px){.cmshare{flex-direction:column;align-items:flex-start}}
@@ -271,6 +279,16 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
    <button class="btn">Salvează</button>
    <div class="msg" id="cfgMsg" role="status"></div>
   </form>
+  <form id="whForm" class="panel" style="margin-top:22px" novalidate>
+   <h2>Roata norocului</h2>
+   <p class="note" style="margin-top:0">Clientul învârte roata o dată pe card, când ajunge la numărul de buline de mai jos. Premiile nu expiră și nu se pot combina cu tunsul gratuit. „Șansă” e un număr: cu cât e mai mare, cu atât premiul iese mai des (procentul se calculează singur).</p>
+   <div class="row" style="margin-bottom:12px"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="whOn" style="width:auto"> Roata e pornită</label><div><label for="whAt">La câte buline</label><input id="whAt" type="number" min="1" max="29"></div></div>
+   <div class="wrow note"><span>Pe roată (scurt)</span><span>Pe roată în engleză</span><span class="full">Numele întreg (opțional)</span><span>Șansă</span><span></span><span></span></div>
+   <div id="whRows"></div>
+   <button class="btn ghost small" type="button" id="whAdd">+ Adaugă un premiu</button>
+   <div style="margin-top:14px"><button class="btn">Salvează roata</button></div>
+   <div class="msg" id="whMsg" role="status"></div>
+  </form>
   <form id="spForm" class="panel" style="margin-top:22px" novalidate>
    <h2>Program special</h2>
    <p class="note" style="margin-top:0">Pentru sărbători, concedii sau zile cu alt program. În perioada asta se folosește programul de aici, nu cel de mai sus, iar clienții îl văd pe site. „Adaos preț” se adaugă la fiecare serviciu în zilele respective (0 = prețuri normale).</p>
@@ -351,6 +369,12 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
    <button class="btn big" id="cmStamp">✂️ +1 bulină</button>
    <button class="btn big gold" id="cmRedeem" hidden>🎉 Folosește tunsul gratuit</button>
   </div>
+  <div class="cmwheel" id="cmWheel" hidden>
+   <p id="cmWheelTxt" style="margin:0 0 8px;font-weight:700"></p>
+   <button class="btn gold small" type="button" id="cmSpin" hidden>🎡 Învârte roata pentru client</button>
+   <ul class="plist" id="cmPrizes"></ul>
+   <p class="note" style="margin:8px 0 0">Premiile nu expiră și nu se pot combina cu tunsul gratuit.</p>
+  </div>
   <div class="cmshare">
    <div class="cmqr" id="cmQr"></div>
    <div>
@@ -391,7 +415,7 @@ $("logout").onclick=()=>{try{localStorage.removeItem("bcg_pw")}catch(e){}pw="";l
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;
  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
  document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab);
- if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="settings")renderSpecial();if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="clients")loadClients();if(b.dataset.tab==="settings")renderCfg()};
+ if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="settings"){renderSpecial();renderWheelCfg()}if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="clients")loadClients();if(b.dataset.tab==="settings")renderCfg()};
 
 // ---------- agenda ----------
 const roDay=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -540,7 +564,7 @@ const cardUrl=(c,lang)=>location.origin+"/card?id="+encodeURIComponent(c.id)+(la
 function cardMsg(c,lang){const first=firstName(c.name);
  if(lang==="en")return `Hi, ${first}! Here's your Better Call Gașcu loyalty card 💈\n${cardUrl(c,"en")}\nYou have ${c.stamps} of ${c.goal} stamps. After ${c.goal} haircuts, the next one is FREE!\nAdd it to your home screen so you always have it with you.`;
  return `Salut, ${first}! Acesta e cardul tău de fidelitate Better Call Gașcu 💈\n${cardUrl(c)}\nAi ${c.stamps} din ${c.goal} buline. La ${c.goal} tunsuri, următorul e GRATUIT!\nPune-l pe ecranul telefonului ca să-l ai mereu la tine.`}
-function dotsHtml(c){let h="";for(let i=1;i<=c.goal;i++){const on=i<=c.stamps,last=i===c.goal;h+=`<span class="${on?"on":""} ${last?"free":""}">${on?"✓":(last?"gratis":i)}</span>`}return h}
+function dotsHtml(c){let h="";for(let i=1;i<=c.goal;i++){const on=i<=c.stamps,last=i===c.goal,w=i===c.wheelAt;h+=`<span class="${on?"on":""} ${last?"free":""} ${w?"wh":""}">${on?"✓":(last?"gratis":w?"🎡":i)}</span>`}return h}
 function cardShare(){const c=cm;if(!c)return;const num=intlPhone(c.phone),t=encodeURIComponent(cardMsg(c,cmLang));$("cmWa").href=`https://wa.me/${num}?text=${t}`;$("cmSms").href=`sms:+${num}${isIOSdev?"&":"?"}body=${t}`;
  document.querySelectorAll("#cmLang [data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===cmLang))}
 function openCard(c,isNew){if(!cm||cm.id!==c.id)cmLang=c.lang==="en"?"en":"ro";cm=c;$("cardModal").hidden=false;$("cmNew").hidden=!isNew;$("cmName").textContent=c.name;$("cmPhone").textContent=c.phone+" · "+c.visits+(c.visits===1?" vizită":" vizite")+(c.rewards?` · ${c.rewards===1?"1 tuns gratuit folosit":c.rewards+" tunsuri gratuite folosite"}`:"");
@@ -549,11 +573,21 @@ function openCard(c,isNew){if(!cm||cm.id!==c.id)cmLang=c.lang==="en"?"en":"ro";c
  $("cmPin").hidden=!c.hasPin;$("cmStamp").hidden=c.ready;$("cmRedeem").hidden=!c.ready;$("cmUndo").disabled=c.stamps<1;
  cardShare();
  try{const q=qrcode(0,"M");q.addData(cardUrl(c));q.make();$("cmQr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}
- say("cmMsg","")}
+ say("cmMsg","");loadPrizes(c)}
+async function loadPrizes(c){const box=$("cmWheel");if(!c.wheelAt){box.hidden=true;return}box.hidden=false;
+ $("cmWheelTxt").textContent=c.wheel?"🎡 Clientul poate învârti roata acum (din cardul lui de pe telefon).":c.stamps<c.wheelAt?`🎡 Roata se deblochează la ${c.wheelAt} buline (mai are ${c.wheelAt-c.stamps}).`:"🎡 Roata a fost învârtită pe cardul ăsta.";
+ $("cmSpin").hidden=!c.wheel;
+ try{const r=await api("cards/prizes?id="+encodeURIComponent(c.id));if(!cm||cm.id!==c.id)return;
+  $("cmPrizes").innerHTML=r.prizes.length?r.prizes.map(p=>`<li><span><b>🎁 ${esc(p.label)}</b><br><span class="note">${p.used?"folosit pe "+pretty(roDayIso(p.used)).toLowerCase():"câștigat pe "+pretty(roDayIso(p.created)).toLowerCase()}</span></span>${p.used?`<button class="btn ghost small" data-punuse="${esc(p.id)}">Anulează</button>`:`<button class="btn small" data-puse="${esc(p.id)}">Folosește acum</button>`}</li>`).join(""):`<li class="note">Niciun premiu câștigat încă.</li>`}catch(e){}}
+const roDayIso=iso=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(iso));
+$("cmPrizes").onclick=async e=>{const u=e.target.closest("[data-puse]"),x=e.target.closest("[data-punuse]");if(!u&&!x)return;
+ try{await api("cards/prize-use",{prizeId:(u||x).dataset.puse||(u||x).dataset.punuse,undo:!!x});say("cmMsg",u?"Premiu folosit ✓":"Am anulat folosirea premiului.","ok");loadPrizes(cm)}catch(err){say("cmMsg",err.message,"err")}};
+$("cmSpin").onclick=async()=>{const b=$("cmSpin");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sigur? Clientul nu mai poate învârti el. Apasă iar";setTimeout(()=>{b.dataset.sure="";b.textContent="🎡 Învârte roata pentru client"},5000);return}
+ b.disabled=true;try{const r=await api("cards/spin",{id:cm.id});const c=await api("cards/one?id="+encodeURIComponent(cm.id));openCard(c,false);say("cmMsg","🎡 A câștigat: "+r.prize.l,"ok")}catch(err){say("cmMsg",err.message,"err")}b.disabled=false;b.dataset.sure="";b.textContent="🎡 Învârte roata pentru client"};
 function closeCard(){$("cardModal").hidden=true;cm=null;loadCards();load().catch(()=>{})}
 $("cmClose").onclick=closeCard;$("cardModal").onclick=e=>{if(e.target===$("cardModal"))closeCard()};
 async function cardAct(path,data,ok){try{const c=await api(path,data);openCard(c,false);if(ok)say("cmMsg",ok,"ok")}catch(err){say("cmMsg",err.message,"err")}}
-$("cmStamp").onclick=()=>cardAct("cards/stamp",{id:cm.id},"Bulină adăugată ✓");
+$("cmStamp").onclick=async()=>{await cardAct("cards/stamp",{id:cm.id},"Bulină adăugată ✓");if(cm&&cm.wheel&&cm.stamps===cm.wheelAt)say("cmMsg","Bulină adăugată ✓ · 🎡 Clientul a deblocat roata norocului!","ok")};
 $("cmRedeem").onclick=()=>cardAct("cards/redeem",{id:cm.id},"Tuns gratuit folosit. Cardul începe de la 0.");
 $("cmPin").onclick=()=>cardAct("cards/resetpin",{id:cm.id},"PIN resetat. Clientul își face din nou contul din linkul cardului.");
 $("cmUndo").onclick=()=>cardAct("cards/undo",{id:cm.id},"Ultima bulină a fost anulată.");
@@ -569,7 +603,7 @@ function alertMsg(t){const d=document.createElement("div");d.className="toast";d
 let cardTimer=null;
 async function loadCards(){if($("cardList").closest("[data-view]").hidden)return;try{const r=await api("cards?q="+encodeURIComponent($("cardQ").value.trim()));
  $("cardTotal").textContent=r.total+(r.total===1?" card":" carduri");
- $("cardList").innerHTML=r.cards.length?r.cards.map(c=>`<li class="item" style="grid-template-columns:1fr auto"><span><span class="who">${esc(c.name)}</span><br><span class="meta">${esc(c.phone)} · ${c.stamps}/${c.goal}${c.ready?" · 🎉 tuns gratuit":""}${c.hasPin?" · 👤 cont":""}</span><span class="cbar">${Array.from({length:c.goal},(_,i)=>`<i class="${i<c.stamps?"on":""} ${i===c.goal-1?"free":""}"></i>`).join("")}</span></span><button class="btn small" data-open="${esc(c.id)}">Deschide</button></li>`).join("")
+ $("cardList").innerHTML=r.cards.length?r.cards.map(c=>`<li class="item" style="grid-template-columns:1fr auto"><span><span class="who">${esc(c.name)}</span><br><span class="meta">${esc(c.phone)} · ${c.stamps}/${c.goal}${c.ready?" · 🎉 tuns gratuit":""}${c.hasPin?" · 👤 cont":""}</span><span class="cbar">${Array.from({length:c.goal},(_,i)=>`<i class="${i<c.stamps?"on":""} ${i===c.goal-1?"free":""} ${i===c.wheelAt-1?"wh":""}"></i>`).join("")}</span></span><button class="btn small" data-open="${esc(c.id)}">Deschide</button></li>`).join("")
   :`<li class="empty">${$("cardQ").value?"Niciun card găsit.":"Niciun card încă. Apasă ✂️ +1 în agendă după primul tuns."}</li>`;
  st.cardCache=Object.fromEntries(r.cards.map(c=>[c.id,c]))}catch(e){}}
 $("cardQ").oninput=()=>{clearTimeout(cardTimer);cardTimer=setTimeout(loadCards,250)};
@@ -619,6 +653,17 @@ $("bkGo").onclick=async()=>{const c=bk.c,svc=st.cfg.services.find(x=>x.id===bk.s
   say("bkMsg",`Gata: ${c.name}, ${pretty(bk.day).toLowerCase()}, ${hm(bk.time)} ✓`,"ok");
   bk.last={day:bk.day,start:bk.time,svc:bk.svc};bkLangRender();$("bkDone").hidden=false;bk.time=null;await load();bkRender()}
  catch(err){say("bkMsg",err.message,"err");$("bkGo").disabled=false}};
+
+// ---------- roata norocului (setări) ----------
+let wheelCfg=null;
+function whRow(x){return `<div class="wrow"><input data-k="l" maxlength="28" value="${esc(x.l||"")}" placeholder="ex. 10% reducere"><input data-k="e" maxlength="28" value="${esc(x.e||"")}" placeholder="ex. 10% off"><input class="full" data-k="d" maxlength="60" value="${esc(x.d||"")}" placeholder="(opțional)"><input type="number" min="0" max="1000" data-k="w" value="${esc(x.w??10)}" aria-label="Șansă"><span class="pct"></span><button class="btn danger small" type="button" data-whdel>Șterge</button><input type="hidden" data-k="id" value="${esc(x.id||"")}"><input type="hidden" data-k="de" value="${esc(x.de||"")}"></div>`}
+function whPct(){const rows=[...$("whRows").querySelectorAll(".wrow")];const tot=rows.reduce((a,r)=>a+Math.max(0,Number(r.querySelector('[data-k="w"]').value)||0),0)||1;rows.forEach(r=>{const w=Math.max(0,Number(r.querySelector('[data-k="w"]').value)||0);r.querySelector(".pct").textContent=(Math.round(w/tot*1000)/10)+"%"})}
+async function renderWheelCfg(){try{wheelCfg=await api("wheel")}catch(e){return}$("whOn").checked=!!wheelCfg.enabled;$("whAt").value=wheelCfg.at;$("whRows").innerHTML=wheelCfg.prizes.map(whRow).join("");whPct()}
+$("whRows").addEventListener("input",whPct);
+$("whRows").addEventListener("click",e=>{const d=e.target.closest("[data-whdel]");if(d){d.closest(".wrow").remove();whPct()}});
+$("whAdd").onclick=()=>{$("whRows").insertAdjacentHTML("beforeend",whRow({w:10}));whPct()};
+$("whForm").onsubmit=async e=>{e.preventDefault();const prizes=[...$("whRows").querySelectorAll(".wrow")].map(r=>{const o={};r.querySelectorAll("[data-k]").forEach(i=>o[i.dataset.k]=i.value);o.w=Number(o.w)||0;return o});
+ try{wheelCfg=await api("wheel",{enabled:$("whOn").checked,at:Number($("whAt").value),prizes});renderWheelCfg();say("whMsg","Salvat. Roata de pe cardurile clienților arată deja premiile noi.","ok")}catch(err){say("whMsg",err.message,"err")}};
 
 // ---------- program special ----------
 function spRow(x){const o=x.open;return `<div class="sp">

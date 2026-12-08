@@ -23,6 +23,31 @@
 :root{color-scheme:dark;--bg:#12060c;--bg2:#1c0a14;--card:#241019;--ink:#fff3f8;--mut:#d6a9bf;--pink:#ff2d8a;--pink2:#ff8cc0;--soft:#ffd1e5;--gold:#f2c94c;--line:#3d1a2b}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+#roata{background:radial-gradient(circle at 25% 50%,#3a1424,var(--bg) 65%)}
+.rwrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,60px);align-items:center}
+.rwheel{position:relative;width:min(400px,84vw);aspect-ratio:1;margin:14px auto}
+.wspin{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 7px var(--gold),0 0 50px rgba(255,45,138,.55);transition:transform 5.2s cubic-bezier(.12,.8,.12,1)}
+.wspin svg{width:100%;height:100%;display:block}
+.wspin.idle{animation:idlespin 40s linear infinite}
+@keyframes idlespin{to{transform:rotate(360deg)}}
+.wpointer{position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:34px solid var(--gold);z-index:2;filter:drop-shadow(0 3px 2px rgba(0,0,0,.5))}
+.rlead{font-size:19px;color:var(--soft);margin:0 0 16px}
+.rchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.rchips span{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.rchips span.top{border-color:var(--gold);color:var(--gold)}
+.rstate{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.rstate .big{font:28px Anton,sans-serif;text-transform:uppercase;margin:0 0 6px}
+.rdots{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+.rdots i{width:22px;height:22px;border-radius:50%;border:2px dashed var(--line);display:block}
+.rdots i.on{background:var(--pink);border:0}
+.rdots i.wh{border:2px solid var(--gold)}
+.rdots i.wh.on{background:var(--gold)}
+.rdots i.free{border-color:var(--gold)}
+.btn.spin{background:var(--gold);border-color:var(--gold);color:#2a1a00;width:100%;min-height:56px;font-size:18px}
+.wres{margin-top:14px;padding:16px;border-radius:16px;background:var(--gold);color:#2a1a00;font-weight:700}
+.wres .disp{font-size:30px;color:#2a1a00;margin:4px 0}
+@media(max-width:760px){.rwrap{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.wspin.idle{animation:none}.wspin{transition-duration:1.2s}}
 .specnote{margin:0 0 16px;padding:10px 14px;border-radius:12px;background:rgba(242,201,76,.12);border:1px solid rgba(242,201,76,.45);font-size:15px}
 .langbtn{border:1px solid var(--pink);background:transparent;color:var(--ink);border-radius:999px;font:700 13px "Work Sans",sans-serif;padding:4px 10px;cursor:pointer;min-height:30px}
 .langbtn:hover{background:var(--pink)}
@@ -50,6 +75,7 @@ input.pin{width:7.5em;letter-spacing:.4em;font-size:20px;text-align:center}
 .adots i.on{background:#fff;border:0}
 .adots i.free{border-color:var(--gold)}
 .adots i.free.on{background:var(--gold)}
+.adots i.wh{border-color:var(--gold);border-style:solid}
 img{max-width:100%}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip;margin:0}
@@ -191,6 +217,20 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   <p class="disp bq" data-i18n>Mai bine îl suni pe Gașcu.</p>
   <p class="bs" data-i18n>Nu se știe cum te strică sau te taie cineva.</p>
   <div class="brow"><span class="tag" data-i18n>Vorbim în <span class="pole">GENERAL</span></span><a class="btn wh" href="#book" data-i18n>Programează-te</a><span class="ph"><span data-i18n>sau sună:</span> <a data-tel href="tel:0747754936" style="text-decoration:none"><b data-phone>0747 754 936</b></a></span></div>
+ </div>
+</div></section>
+
+<section class="band" id="roata" hidden><div class="wrap rwrap">
+ <div class="rwheel">
+  <div class="wpointer" aria-hidden="true"></div>
+  <div class="wspin idle" id="rSpin"></div>
+ </div>
+ <div class="rtext">
+  <h2 data-i18n>Roata norocului</h2>
+  <p class="rlead" data-i18n>La 5 tunsuri învârți roata și câștigi un premiu. La 10 tunsuri, tunsul e gratis.</p>
+  <div class="rchips" id="rChips"></div>
+  <div class="rstate" id="rState"></div>
+  <div class="wres" id="rRes" hidden></div>
  </div>
 </div></section>
 
@@ -358,7 +398,7 @@ const EN={
 "Fă-mi cont":"Create account","Nu, mulțumesc":"No, thanks","Programările tale":"Your bookings","Program":"Opening hours","Fă o programare":"Book an appointment",
 'Contul meu <span class="beta">beta</span>':'My account <span class="beta">beta</span>',"Doar nume, telefon și un PIN de 4 cifre. Fără email, fără parole.":"Just your name, phone and a 4-digit PIN. No email, no passwords.",
 "Am cont":"Log in","Cont nou":"New account","Intră":"Log in","Ai uitat PIN-ul? Spune-i lui Gașcu și ți-l resetează.":"Forgot your PIN? Ask Gașcu to reset it.",
-"Alege un PIN de 4 cifre":"Choose a 4-digit PIN","Salut,":"Hi,","Card de fidelitate":"Loyalty card","Ieși din cont":"Log out"};
+"Alege un PIN de 4 cifre":"Choose a 4-digit PIN","Salut,":"Hi,","Card de fidelitate":"Loyalty card","Roata norocului":"Wheel of fortune","La 5 tunsuri învârți roata și câștigi un premiu. La 10 tunsuri, tunsul e gratis.":"After 5 haircuts you spin the wheel and win a prize. After 10, your haircut is free.","Ieși din cont":"Log out"};
 const ERR_EN=[["Serviciul nu există.","This service doesn't exist."],["Scrie-ți numele.","Please enter your name."],["Scrie un număr de telefon valid.","Please enter a valid phone number."],
 ["Ziua sau ora nu sunt valide.","Invalid day or time."],["În ziua aceasta e închis.","Closed on this day."],["Ora nu e în program.","This time is outside opening hours."],["Ora a trecut deja.","This time has already passed."],
 [/^Poți programa doar în următoarele (\d+) zile\.$/,"You can only book within the next $1 days."],[/^Poți programa până pe ([\d.]+)\.$/,"You can book up to $1."],["Ai deja 3 programări active. Sună-mă pentru mai multe.","You already have 3 active bookings. Call me for more."],
@@ -374,7 +414,7 @@ function applyStatic(){document.querySelectorAll("[data-i18n]").forEach(el=>{if(
  document.documentElement.lang=L==="en"?"en":"ro";$("langBtn").textContent=L==="en"?"RO":"EN";$("langBtn").setAttribute("aria-label",L==="en"?"Schimbă în română":"Switch to English");
  $("offerPin").setAttribute("aria-label",tr("PIN de 4 cifre","4-digit PIN"));$("acctClose").setAttribute("aria-label",tr("Închide","Close"))}
 function setLang(l){L=l==="en"?"en":"ro";try{localStorage.setItem("bcg_lang",L)}catch(e){}DN=L==="en"?DN_EN:DN_RO;MN=L==="en"?MN_EN:MN_RO;
- applyStatic();renderTick();renderAccount();if(st.cfg&&st.now){renderContact();all()}$("langPick").hidden=true}
+ applyStatic();renderTick();renderAccount();if(st.cfg&&st.now){renderContact();all();rSig="";renderRoata()}$("langPick").hidden=true}
 $("langPick").onclick=e=>{const b=e.target.closest("[data-lang]");if(b)setLang(b.dataset.lang)};
 $("langBtn").onclick=()=>setLang(L==="en"?"ro":"en");
 
@@ -463,8 +503,8 @@ function renderAccount(){const a=acct;
  $("acctLink").textContent=a?"👤 "+a.name.split(/\s+/)[0]:tr("Intră în cont","Log in");
  $("whoBox").hidden=!a;$("guestFields").hidden=!!a;$("acctOut").hidden=!!a;$("acctIn").hidden=!a;
  if(a){$("whoName").textContent=a.name;$("whoPhone").textContent=a.phone;$("aFirst").textContent=a.name.split(/\s+/)[0];$("aPhone").textContent=a.phone+(a.card.visits?" · "+a.card.visits+(a.card.visits===1?tr(" vizită"," visit"):tr(" vizite"," visits")):"");
-  const c=a.card;$("aCard").href="/card?id="+encodeURIComponent(c.id);$("aDots").innerHTML=Array.from({length:c.goal},(_,i)=>`<i class="${i<c.stamps?"on":""} ${i===c.goal-1?"free":""}"></i>`).join("");
-  $("aCardTxt").textContent=c.ready?tr("🎉 Următorul tuns e gratuit!","🎉 Your next haircut is free!"):tr(`${c.stamps} din ${c.goal} · mai ai ${c.goal-c.stamps} până la un tuns gratuit →`,`${c.stamps} of ${c.goal} · ${c.goal-c.stamps} more to a free haircut →`);
+  const c=a.card;$("aCard").href="/card?id="+encodeURIComponent(c.id);$("aDots").innerHTML=Array.from({length:c.goal},(_,i)=>`<i class="${i<c.stamps?"on":""} ${i===c.goal-1?"free":""} ${i===c.wheelAt-1?"wh":""}"></i>`).join("");
+  $("aCardTxt").textContent=c.wheel?tr("🎡 Poți învârti roata norocului! Deschide cardul →","🎡 You can spin the wheel of fortune! Open your card →"):c.ready?tr("🎉 Următorul tuns e gratuit!","🎉 Your next haircut is free!"):tr(`${c.stamps} din ${c.goal} · mai ai ${c.goal-c.stamps} până la un tuns gratuit →`,`${c.stamps} of ${c.goal} · ${c.goal-c.stamps} more to a free haircut →`);
   const up=a.upcoming.filter(b=>b.status==="ok");$("aList").innerHTML=up.length?up.map(b=>`<li><span>${esc(pretty(b.day))}, ${esc(hm(b.start))}<small>${esc(bSvc(b))}</small></span><span style="display:flex;gap:6px"><a class="btn ghost small" href="${esc(icsUrl(b))}" title="${tr("Adaugă în calendar","Add to calendar")}">📅</a><button class="btn ghost small" data-acancel="${esc(b.id)}">${tr("Anulează","Cancel")}</button></span></li>`).join(""):`<li><span class="note">${tr("Nicio programare viitoare.","No upcoming bookings.")}</span></li>`;
   const cid=a.card.id;$("myCard").href="/card?id="+encodeURIComponent(cid);$("myCard").hidden=false}}
 async function loadAccount(){if(!session)return renderAccount();try{useAccount(await api("/api/account/me"))}catch(e){if(/conectat/.test(e.message)){setSession("");useAccount(null)}}}
@@ -477,7 +517,7 @@ document.querySelector(".atabs").onclick=e=>{const b=e.target.closest("[data-at]
 document.addEventListener("click",e=>{const a=e.target.closest('a[href="#cont"]');if(a){e.preventDefault();openAcct()}});
 $("acctClose").onclick=closeAcct;$("acctModal").onclick=e=>{if(e.target===$("acctModal"))closeAcct()};
 $("aBook").onclick=()=>closeAcct();
-async function doAuth(path,data,msgId){try{const r=await api(path,data);setSession(r.token);useAccount(r.account);return true}catch(e){say2(msgId,e.message,"err");return false}}
+async function doAuth(path,data,msgId){try{const r=await api(path,data);setSession(r.token);useAccount(r.account);if(st.cfg)loadRoata();return true}catch(e){say2(msgId,e.message,"err");return false}}
 $("loginF").onsubmit=async e=>{e.preventDefault();if(await doAuth("/api/account/login",{phone:$("lPhone").value,pin:$("lPin").value,lang:L},"acctMsg")){$("lPin").value="";closeAcct();say(tr("Te-ai conectat. Acum alegi doar ziua și ora.","You're logged in. Now just pick a day and time."),"ok")}};
 $("signupF").onsubmit=async e=>{e.preventDefault();let cardId="";try{cardId=localStorage.getItem("bcg_card")||""}catch(x){}
  if(await doAuth("/api/account/signup",{name:$("sName").value,phone:$("sPhone").value,pin:$("sPin").value,cardId,lang:L},"acctMsg")){$("sPin").value="";closeAcct();say(tr("Contul e gata! De acum alegi doar ziua și ora.","Your account is ready! From now on just pick a day and time."),"ok")}};
@@ -485,11 +525,55 @@ $("offerNo").onclick=()=>{$("acctOffer").hidden=true;try{localStorage.setItem("b
 $("offerGo").onclick=async()=>{let cardId="";try{cardId=localStorage.getItem("bcg_card")||""}catch(x){}
  let p={};try{p=JSON.parse(localStorage.getItem("bcg_me")||"{}")}catch(x){}
  if(await doAuth("/api/account/signup",{name:p.name||$("name").value,phone:p.phone||$("phone").value,pin:$("offerPin").value,cardId,lang:L},"offerMsg")){$("acctOffer").hidden=true;say(tr("Contul e gata! Data viitoare alegi doar ziua și ora.","Your account is ready! Next time just pick a day and time."),"ok")}};
-async function logout(){try{await api("/api/account/logout",{})}catch(e){}setSession("");acct=null;mine=[];store.set([]);try{localStorage.removeItem("bcg_me")}catch(e){}$("name").value="";$("phone").value="";renderAccount();renderMine();closeAcct()}
+async function logout(){try{await api("/api/account/logout",{})}catch(e){}setSession("");acct=null;mine=[];store.set([]);try{localStorage.removeItem("bcg_me");localStorage.removeItem("bcg_card")}catch(e){}$("myCard").hidden=true;loadRoata();$("name").value="";$("phone").value="";renderAccount();renderMine();closeAcct()}
 $("aOut").onclick=logout;$("whoOut").onclick=e=>{e.preventDefault();logout()};
 $("aList").onclick=async e=>{const b=e.target.closest("[data-acancel]");if(!b)return;const it=acct.upcoming.find(x=>x.id===b.dataset.acancel);if(!it)return;
  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=tr("Sigur?","Sure?");setTimeout(()=>{b.dataset.sure="";b.textContent=tr("Anulează","Cancel")},4000);return}
  b.disabled=true;try{await api("/api/cancel",{id:it.id,code:it.code});const m=mine.find(x=>x.id===it.id);if(m)m.status="cancelled";await loadAccount();await refresh()}catch(err){b.disabled=false}};
+
+// ---------- roata norocului pe pagina principală ----------
+const WCOLS=[["#ff2d8a","#fff"],["#fff","#c2105f"],["#12060c","#ffd1e5"],["#ffd1e5","#6b0a36"]];
+function wheelSvg(slices){const n=slices.length,seg=360/n,R=150,C=150;const pt=(a,r)=>[C+r*Math.sin(a*Math.PI/180),C-r*Math.cos(a*Math.PI/180)];
+ let g="";slices.forEach((sl,i)=>{const a0=i*seg,a1=(i+1)*seg,[x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R),col=WCOLS[(n%2&&i===n-1&&n>1)?3:i%WCOLS.length];
+  g+=`<path d="M${C},${C} L${x0.toFixed(2)},${y0.toFixed(2)} A${R},${R} 0 ${seg>180?1:0} 1 ${x1.toFixed(2)},${y1.toFixed(2)} Z" fill="${col[0]}" stroke="#f2c94c" stroke-width="1.5"/>`;
+  const label=(L==="en"&&sl.e?sl.e:sl.l);const words=label.split(" ");let l1=label,l2="";if(label.length>12&&words.length>1){let k=1;while(k<words.length&&words.slice(0,k+1).join(" ").length<=Math.ceil(label.length/2)+2)k++;l1=words.slice(0,k).join(" ");l2=words.slice(k).join(" ")}
+  const fs=Math.max(9,Math.min(14,170/Math.max(l1.length,l2.length,6)));const mid=a0+seg/2;
+  g+=`<g transform="rotate(${(mid-90).toFixed(2)} ${C} ${C})"><text x="${C+R*0.58}" y="${C}" text-anchor="middle" fill="${col[1]}" font-family="Work Sans,sans-serif" font-weight="700" font-size="${fs.toFixed(1)}">${l2?`<tspan x="${C+R*0.58}" dy="-0.2em">${esc(l1)}</tspan><tspan x="${C+R*0.58}" dy="1.15em">${esc(l2)}</tspan>`:`<tspan dy="0.35em">${esc(l1)}</tspan>`}</text></g>`});
+ return `<svg viewBox="0 0 300 300" aria-hidden="true"><defs><clipPath id="hubm"><circle cx="150" cy="150" r="30"/></clipPath></defs>${g}<circle cx="150" cy="150" r="34" fill="#f2c94c"/><image href="logo.jpg" x="120" y="120" width="60" height="60" clip-path="url(#hubm)"/></svg>`}
+let rCard=null,rSpinning=false,rDone=false,rSig="";
+function myCardId(){if(acct&&acct.card)return acct.card.id;try{return localStorage.getItem("bcg_card")||""}catch(e){return ""}}
+async function loadRoata(){const w=st.cfg&&st.cfg.wheel;if(!w||!w.enabled){$("roata").hidden=true;return}$("roata").hidden=false;
+ const id=myCardId();rCard=null;if(id){try{const r=await fetch("/api/card?id="+encodeURIComponent(id),{cache:"no-store"});if(r.ok)rCard=await r.json()}catch(e){}}
+ renderRoata()}
+function renderRoata(){const w=st.cfg&&st.cfg.wheel;if(!w||!w.enabled||rSpinning)return;
+ const sig=JSON.stringify([L,w.slices]);if(sig!==rSig){rSig=sig;$("rSpin").innerHTML=wheelSvg(w.slices)}
+ const goal=st.cfg.loyaltyGoal||10;
+ $("rChips").innerHTML=w.slices.map((x,i)=>`<span class="${i>=w.slices.length-2?"top":""}">${esc(L==="en"&&x.e?x.e:x.l)}</span>`).join("");
+ if(rDone)return;
+ const dots=c=>`<div class="rdots">${Array.from({length:c.goal},(_,i)=>`<i class="${i<c.stamps?"on":""} ${i===w.at-1?"wh":""} ${i===c.goal-1?"free":""}"></i>`).join("")}</div>`;
+ const cardLink=`/card?id=${encodeURIComponent(myCardId())}`;
+ let h="";
+ if(!rCard){h=`<p class="big">${tr("N-ai card încă?","No card yet?")}</p><p style="margin:0 0 14px">${tr(`Fă-ți cardul de fidelitate gratuit. Strângi câte o bulină la fiecare tuns: la ${w.at} buline învârți roata, la ${goal} tunsul e gratis.`,`Get your free loyalty card. You collect a stamp with every haircut: at ${w.at} stamps you spin the wheel, at ${goal} your haircut is free.`)}</p>
+  <a class="btn" href="#cont" id="rMake" style="width:100%">${tr("Fă-ți card acum","Get your card now")}</a><p class="note" style="margin:10px 0 0">${tr("Ai deja card? Deschide linkul primit pe WhatsApp sau intră în cont.","Already have a card? Open the link you got on WhatsApp or log in.")}</p>`}
+ else if(rCard.wheel&&rCard.wheel.eligible){h=`<p class="big">${tr("🎉 Poți învârti roata!","🎉 You can spin the wheel!")}</p><p style="margin:0">${tr(`Ai ${rCard.stamps} buline. Învârte roata și vezi ce câștigi.`,`You have ${rCard.stamps} stamps. Spin the wheel and see what you win.`)}</p>${dots(rCard)}<button class="btn spin" type="button" id="rGo">${tr("🎡 Învârte roata","🎡 Spin the wheel")}</button>`}
+ else if(rCard.stamps<w.at){const left=w.at-rCard.stamps;h=`<p class="big">${tr(`Fă ${w.at} buline și dai la roată`,`Get ${w.at} stamps and spin the wheel`)}</p><p style="margin:0">${tr(`Ai ${rCard.stamps} ${rCard.stamps===1?"bulină":"buline"}. ${left===1?"Încă un tuns și învârți roata!":"Mai ai "+left+" tunsuri până la roată."}`,`You have ${rCard.stamps} ${rCard.stamps===1?"stamp":"stamps"}. ${left===1?"One more haircut and you spin the wheel!":left+" more haircuts to the wheel."}`)}</p>${dots(rCard)}<a class="btn ghost" href="${cardLink}" style="width:100%">${tr("Vezi cardul tău","See your card")}</a>`}
+ else{const left=rCard.goal-rCard.stamps;h=`<p class="big">${tr("Roata e învârtită ✓","Wheel spun ✓")}</p><p style="margin:0">${rCard.ready?tr("Următorul tuns e gratuit!","Your next haircut is free!"):tr(`Mai ai ${left} ${left===1?"tuns":"tunsuri"} până la tunsul gratuit. După el, strângi iar buline și învârți din nou roata.`,`${left} more ${left===1?"haircut":"haircuts"} to your free one. After that you collect stamps again and spin again.`)}</p>${dots(rCard)}<a class="btn ghost" href="${cardLink}" style="width:100%">${tr("Vezi cardul și premiile","See your card and prizes")}</a>`}
+ $("rState").innerHTML=h;
+ const mk=$("rMake");if(mk)mk.onclick=e=>{e.preventDefault();openAcct("signup")};
+ const go=$("rGo");if(go)go.onclick=spinHome}
+async function spinHome(){if(rSpinning||!rCard)return;rSpinning=true;const btn=$("rGo");btn.disabled=true;btn.textContent=tr("Se învârte…","Spinning…");
+ try{const r=await fetch("/api/card/spin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:myCardId()})});const j=await r.json().catch(()=>({}));
+  if(!r.ok){rSpinning=false;await loadRoata();return}
+  const w=st.cfg.wheel,n=w.slices.length,seg=360/n,center=(j.index+0.5)*seg,jit=(Math.random()-0.5)*seg*0.4;
+  const el=$("rSpin");const cur=getComputedStyle(el).transform;let base=0;try{if(cur&&cur!=="none"){const m=new DOMMatrix(cur);base=Math.atan2(m.b,m.a)*180/Math.PI}}catch(e){}
+  el.classList.remove("idle");el.style.transition="none";el.style.transform=`rotate(${base}deg)`;void el.offsetWidth;
+  const want=((-center%360)+360)%360,delta=((want-base)%360+360)%360;
+  el.style.transition="";el.style.transform=`rotate(${base+360*6+delta+jit}deg)`;
+  const fin=()=>{if(rDone)return;rDone=true;rSpinning=false;btn.hidden=true;const lbl=L==="en"&&j.prize.e?j.prize.e:j.prize.l;
+   $("rRes").hidden=false;$("rRes").innerHTML=`${tr("🎉 Ai câștigat:","🎉 You won:")}<div class="disp">${esc(lbl)}</div><span style="font-weight:500">${tr("Premiul e salvat pe cardul tău. Arată-l lui Gașcu la următoarea vizită. Nu expiră, dar nu se poate combina cu tunsul gratuit.","The prize is saved on your card. Show it to Gașcu on your next visit. It doesn't expire, but can't be combined with the free haircut.")}</span>`;
+   try{navigator.vibrate&&navigator.vibrate([80,60,80,60,200])}catch(e){}};
+  el.addEventListener("transitionend",fin,{once:true});setTimeout(fin,6000)}
+ catch(e){rSpinning=false;btn.disabled=false;btn.textContent=tr("🎡 Învârte roata","🎡 Spin the wheel")}}
 
 async function refresh(){try{const r=await api("/api/busy");st.busy=r.busy;st.now=r.now;$("liveState").textContent=tr("Actualizat în timp real","Live availability");all()}catch(e){$("liveState").textContent=tr("Nu mă pot conecta. Reîncearcă sau sună-mă.","Can't connect. Try again or call me.")}}
 
@@ -499,7 +583,7 @@ if(L)applyStatic();else{L="ro";applyStatic();$("langPick").hidden=false}
  st.svc=st.cfg.services[0].id;st.day=days().find(d=>hoursOf(d))||st.now.day;
  renderContact();await refresh();
  const saved=store.get();if(saved.length){try{const r=await api("/api/mine",{items:saved});mine=r.map(x=>({...x,code:(saved.find(s=>s.id===x.id)||{}).code}));store.set(mine.filter(x=>x.status==="ok").map(({id,code})=>({id,code})));renderMine()}catch(e){}}
- await loadAccount();if(location.hash==="#cont")openAcct();
+ await loadAccount();if(location.hash==="#cont")openAcct();loadRoata();
  setInterval(()=>{if(!document.hidden)refresh()},20000);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 })();

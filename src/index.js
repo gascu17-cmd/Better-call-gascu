@@ -487,6 +487,20 @@ async function spinWheel(env, db, row, origin, ctx) {
   ctx.waitUntil(notify(env, db, "🎡 Roata norocului", `${row.name} (${row.phone}) a câștigat: ${prize.d || prize.l}`, origin));
   return { index, prize: { l: prize.d || prize.l, e: prize.de || prize.e || "" }, prizeId: pid };
 }
+// ziua (ora României) a unui moment salvat în ISO
+function roDayOf(iso) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+}
+async function usedTodayPrize(db, cardId) {
+  const rows = (await db.prepare("SELECT used FROM prizes WHERE card_id = ? AND used IS NOT NULL ORDER BY used DESC LIMIT 5").bind(cardId).all()).results;
+  const today = nowRO().day;
+  return rows.some((r) => roDayOf(r.used) === today);
+}
+async function rewardToday(db, cardId) {
+  const rows = (await db.prepare("SELECT ts FROM card_log WHERE card_id = ? AND kind = 'reward' ORDER BY ts DESC LIMIT 3").bind(cardId).all()).results;
+  const today = nowRO().day;
+  return rows.some((r) => roDayOf(r.ts) === today);
+}
 async function cardPrizes(db, cardId) {
   return (await db.prepare("SELECT id, label, label_en, created, used FROM prizes WHERE card_id = ? ORDER BY created DESC LIMIT 20").bind(cardId).all()).results;
 }
@@ -597,6 +611,9 @@ async function adminCards(req, env, p, url) {
   }
   if (p === "/cards/prize-use" && req.method === "POST") {
     const b = await body(req);
+    const pr = await db.prepare("SELECT * FROM prizes WHERE id = ?").bind(String(b.prizeId || "")).first();
+    if (!pr) return err("Premiul nu a fost găsit.", 404);
+    if (!b.undo && (await rewardToday(db, pr.card_id))) return err("Azi clientul a folosit tunsul gratuit. Premiile de la roată nu se pot combina cu el: îl poate folosi la vizita următoare.", 409);
     await db.prepare("UPDATE prizes SET used = ? WHERE id = ?").bind(b.undo ? null : new Date().toISOString(), String(b.prizeId || "")).run();
     return json({ ok: true });
   }
@@ -613,6 +630,7 @@ async function adminCards(req, env, p, url) {
     const row = await one(b.id);
     if (!row) return err("Cardul nu a fost găsit.", 404);
     const cfg = await getConfig(db);
+    if (await usedTodayPrize(db, row.id)) return err("Azi clientul a folosit un premiu de la roată. Tunsul gratuit nu se poate combina cu el: îl poate folosi la vizita următoare.", 409);
     if (row.stamps < cfg.loyaltyGoal) { const n = cfg.loyaltyGoal - row.stamps; return err(`Mai are nevoie de ${n === 1 ? "o bulină" : n + (n >= 20 ? " de" : "") + " buline"}.`); }
     const now = new Date().toISOString();
     await db.batch([
@@ -846,7 +864,8 @@ export default {
         const cfg = await getConfig(env.DB);
         const now = nowRO();
         const special = (await getSpecial(env.DB)).filter((x) => x.to >= now.day);
-        return json({ services: cfg.services, hours: cfg.hours, special, step: cfg.step, daysAhead: cfg.daysAhead, bookUntil: cfg.bookUntil, lastDay: lastBookDay(cfg, now.day), phone: cfg.phone, address: cfg.address, now });
+        const wheel = await getWheel(env.DB);
+        return json({ wheel: { enabled: !!wheel.enabled, at: wheel.at, slices: wheel.prizes.map((x) => ({ l: x.l, e: x.e || "" })) }, loyaltyGoal: cfg.loyaltyGoal, services: cfg.services, hours: cfg.hours, special, step: cfg.step, daysAhead: cfg.daysAhead, bookUntil: cfg.bookUntil, lastDay: lastBookDay(cfg, now.day), phone: cfg.phone, address: cfg.address, now });
       }
       if (url.pathname === "/api/busy") {
         const now = nowRO();
