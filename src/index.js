@@ -989,7 +989,7 @@ export default {
         const special = (await getSpecial(env.DB)).filter((x) => x.to >= now.day);
         const wheel = await getWheel(env.DB);
         const hol = await getHoliday(env.DB), vc = await getVoucherCfg(env.DB);
-        return json({ holiday: !!hol.enabled && now.day <= hol.until, voucher: { enabled: !!vc.enabled, amounts: vc.amounts, months: vc.months }, wheel: { enabled: !!wheel.enabled, at: wheel.at, slices: wheel.prizes.map((x) => ({ l: x.l, e: x.e || "" })) }, loyaltyGoal: cfg.loyaltyGoal, services: cfg.services, hours: cfg.hours, special, step: cfg.step, daysAhead: cfg.daysAhead, bookUntil: cfg.bookUntil, lastDay: lastBookDay(cfg, now.day), phone: cfg.phone, address: cfg.address, now });
+        return json({ holiday: !!hol.enabled && now.day <= hol.until, voucher: { enabled: !!vc.enabled, amounts: vc.amounts, months: vc.months, transfer: !!vc.payInfo }, wheel: { enabled: !!wheel.enabled, at: wheel.at, slices: wheel.prizes.map((x) => ({ l: x.l, e: x.e || "" })) }, loyaltyGoal: cfg.loyaltyGoal, services: cfg.services, hours: cfg.hours, special, step: cfg.step, daysAhead: cfg.daysAhead, bookUntil: cfg.bookUntil, lastDay: lastBookDay(cfg, now.day), phone: cfg.phone, address: cfg.address, now });
       }
       if (url.pathname === "/api/busy") {
         const now = nowRO();
