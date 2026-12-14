@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#12060c">
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Dancing+Script:wght@700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: a loud, proud barber brand, neon and street
    IDEA the logo's neon pink sign glowing over a night-dark shop
@@ -23,6 +23,32 @@
 :root{color-scheme:dark;--bg:#12060c;--bg2:#1c0a14;--card:#241019;--ink:#fff3f8;--mut:#d6a9bf;--pink:#ff2d8a;--pink2:#ff8cc0;--soft:#ffd1e5;--gold:#f2c94c;--line:#3d1a2b}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.snow i{position:absolute;top:-14px;color:#fff;opacity:.8;font-style:normal;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.lights{position:absolute;left:0;right:0;bottom:-9px;height:14px;display:flex;justify-content:space-around;pointer-events:none}
+.lights::before{content:"";position:absolute;left:0;right:0;top:2px;border-top:2px solid #2a3b2f}
+.lights i{position:relative;width:9px;height:13px;border-radius:50% 50% 45% 45%;animation:twinkle 1.6s ease-in-out infinite}
+.lights i:nth-child(4n+1){background:#ff2d8a;box-shadow:0 0 10px #ff2d8a}.lights i:nth-child(4n+2){background:#f2c94c;box-shadow:0 0 10px #f2c94c;animation-delay:.4s}
+.lights i:nth-child(4n+3){background:#fff;box-shadow:0 0 10px #fff;animation-delay:.8s}.lights i:nth-child(4n){background:#3fbf74;box-shadow:0 0 10px #3fbf74;animation-delay:1.2s}
+@keyframes twinkle{50%{opacity:.35;box-shadow:none}}
+.xmas{font-family:"Dancing Script",cursive;font-size:30px;color:var(--gold);margin:0 0 6px;line-height:1.1}
+#cadou{background:radial-gradient(circle at 80% 50%,#2c0d1d,var(--bg) 60%)}
+.gwrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,60px);align-items:center}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#2a1a00}
+.gmini{position:relative;display:grid;gap:4px;padding:26px 24px;border-radius:24px;text-decoration:none;color:#fff;overflow:hidden;transform:rotate(-3deg);
+ background:radial-gradient(circle at 18% 12%,rgba(255,255,255,.18),transparent 40%),linear-gradient(140deg,#ff2d8a,#c2105f 50%,#6b0a36);box-shadow:0 22px 60px rgba(255,45,138,.35),0 0 0 2px rgba(242,201,76,.6) inset;transition:transform .3s}
+.gmini:hover{transform:rotate(0) scale(1.02)}
+.gmini::before{content:"";position:absolute;top:0;bottom:0;right:54px;width:24px;background:linear-gradient(90deg,#d9a92f,#f7dc7a 45%,#d9a92f)}
+.gmini::after{content:"";position:absolute;left:0;right:0;top:46px;height:18px;background:linear-gradient(180deg,#d9a92f,#f7dc7a 45%,#d9a92f)}
+.gmini span{position:relative;z-index:1}
+.gmini .gbow{position:absolute;right:30px;top:16px;font-size:58px;z-index:2;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+.gmini .gk{margin-top:44px;font:700 13px "Work Sans";letter-spacing:.12em;text-transform:uppercase}
+.gmini .gx{font-family:"Dancing Script",cursive;font-size:24px;color:#fff6c9}
+.gmini .gv{font:44px Anton,sans-serif;text-transform:uppercase;line-height:1}
+.gmini .gf{font-size:15px;opacity:.9}
+@media(max-width:760px){.gwrap{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.snow{display:none}.lights i{animation:none}}
 #roata{background:radial-gradient(circle at 25% 50%,#3a1424,var(--bg) 65%)}
 .rwrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,60px);align-items:center}
 .rwheel{position:relative;width:min(400px,84vw);aspect-ratio:1;margin:14px auto}
@@ -186,15 +212,17 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 </style>
 </head>
 <body>
+<div class="snow" id="snow" aria-hidden="true" hidden></div>
 <header class="top band" style="padding-block:0"><div class="wrap">
 <nav>
  <a class="logo" href="#acasa"><img src="logo.jpg" alt="">Better Call Gașcu</a>
- <div class="links"><a href="#servicii" data-i18n>Prețuri</a><a href="#book" data-i18n>Programare</a><a href="#contact">Contact</a><a id="myCard" href="/card" hidden style="color:var(--pink)" data-i18n>Cardul meu</a><a id="acctLink" href="#cont">Intră în cont</a><button type="button" id="langBtn" class="langbtn" aria-label="Schimbă limba">EN</button></div>
+ <div class="links"><a href="#servicii" data-i18n>Prețuri</a><a href="#book" data-i18n>Programare</a><a href="/voucher" id="vLink" style="color:var(--gold)" data-i18n>🎁 Voucher</a><a href="#contact">Contact</a><a id="myCard" href="/card" hidden style="color:var(--pink)" data-i18n>Cardul meu</a><a id="acctLink" href="#cont">Intră în cont</a><button type="button" id="langBtn" class="langbtn" aria-label="Schimbă limba">EN</button></div>
 </nav>
 </div></header>
 
 <section class="band" id="acasa"><div class="wrap hero">
  <div>
+  <p class="xmas" id="xmasHi" hidden data-i18n>🎄 Sărbători fericite!</p>
   <h1>Better call<br><span>Gașcu</span></h1>
   <p class="lead" data-i18n>Mid fade, burst fade, breton texturat și barbă impecabilă. Îți alegi ora online și vii direct pe scaun.</p>
   <a class="btn" href="#book" data-i18n>Programează-te acum</a>
@@ -232,6 +260,22 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   <div class="rstate" id="rState"></div>
   <div class="wres" id="rRes" hidden></div>
  </div>
+</div></section>
+
+<section class="band" id="cadou" hidden><div class="wrap gwrap">
+ <div>
+  <p class="xmas" data-i18n>Cadoul perfect de Crăciun</p>
+  <h2 data-i18n>Voucher cadou</h2>
+  <p class="rlead" data-i18n>Fă-i cuiva cadou un tuns, un pachet VIP sau o sumă. Îl comanzi aici, plătești la frizerie sau prin transfer, iar voucherul ajunge la el pe WhatsApp.</p>
+  <a class="btn gold" href="/voucher" data-i18n>🎁 Fă un voucher cadou</a>
+ </div>
+ <a class="gmini" href="/voucher" aria-label="Voucher cadou">
+  <span class="gbow">🎀</span>
+  <span class="gk" data-i18n>Voucher cadou</span>
+  <span class="gx" data-i18n>Crăciun fericit!</span>
+  <span class="gv" data-i18n>Mega tuns</span>
+  <span class="gf" data-i18n>Pentru: Mihai · De la: Andrei</span>
+ </a>
 </div></section>
 
 <section class="band" id="servicii"><div class="wrap">
@@ -376,7 +420,7 @@ const store={get(){try{return JSON.parse(localStorage.getItem("bcg_mine")||"[]")
 let mine=[];
 
 try{const cid=localStorage.getItem("bcg_card");if(cid){$("myCard").href="/card?id="+encodeURIComponent(cid);$("myCard").hidden=false}}catch(e){}
-function renderTick(){const words=tr(["Mid fade","Burst fade","Breton texturat","Barbă impecabilă","Prosop fierbinte","VIP","Better Call Gașcu"],["Mid fade","Burst fade","Textured fringe","Flawless beard","Hot towel","VIP","Better Call Gașcu"]);$("tick").innerHTML=[...words,...words].map(w=>`<span>${w}</span><span style="color:#ffd1e5">✦</span>`).join("")}
+function renderTick(){const hol=st.cfg&&st.cfg.holiday;const words0=tr(["Mid fade","Burst fade","Breton texturat","Barbă impecabilă","Prosop fierbinte","VIP","Better Call Gașcu"],["Mid fade","Burst fade","Textured fringe","Flawless beard","Hot towel","VIP","Better Call Gașcu"]);const words=hol?[...tr(["Crăciun fericit","Voucher cadou 🎁","La mulți ani 2027"],["Merry Christmas","Gift voucher 🎁","Happy New Year 2027"]),...words0]:words0;$("tick").innerHTML=[...words,...words].map(w=>`<span>${w}</span><span style="color:#ffd1e5">✦</span>`).join("")}
 renderTick();
 
 // ---------- limbă: română / engleză ----------
@@ -398,7 +442,9 @@ const EN={
 "Fă-mi cont":"Create account","Nu, mulțumesc":"No, thanks","Programările tale":"Your bookings","Program":"Opening hours","Fă o programare":"Book an appointment",
 'Contul meu <span class="beta">beta</span>':'My account <span class="beta">beta</span>',"Doar nume, telefon și un PIN de 4 cifre. Fără email, fără parole.":"Just your name, phone and a 4-digit PIN. No email, no passwords.",
 "Am cont":"Log in","Cont nou":"New account","Intră":"Log in","Ai uitat PIN-ul? Spune-i lui Gașcu și ți-l resetează.":"Forgot your PIN? Ask Gașcu to reset it.",
-"Alege un PIN de 4 cifre":"Choose a 4-digit PIN","Salut,":"Hi,","Card de fidelitate":"Loyalty card","Roata norocului":"Wheel of fortune","La 5 tunsuri învârți roata și câștigi un premiu. La 10 tunsuri, tunsul e gratis.":"After 5 haircuts you spin the wheel and win a prize. After 10, your haircut is free.","Ieși din cont":"Log out"};
+"Alege un PIN de 4 cifre":"Choose a 4-digit PIN","Salut,":"Hi,","Card de fidelitate":"Loyalty card","🎁 Voucher":"🎁 Gift card","🎄 Sărbători fericite!":"🎄 Happy holidays!","Cadoul perfect de Crăciun":"The perfect Christmas gift","Voucher cadou":"Gift voucher",
+"Fă-i cuiva cadou un tuns, un pachet VIP sau o sumă. Îl comanzi aici, plătești la frizerie sau prin transfer, iar voucherul ajunge la el pe WhatsApp.":"Give someone a haircut, a VIP package or an amount. Order it here, pay at the barbershop or by bank transfer, and the voucher reaches them on WhatsApp.",
+"🎁 Fă un voucher cadou":"🎁 Make a gift voucher","Crăciun fericit!":"Merry Christmas!","Mega tuns":"Mega cut","Pentru: Mihai · De la: Andrei":"For: Mike · From: Andrew","Roata norocului":"Wheel of fortune","La 5 tunsuri învârți roata și câștigi un premiu. La 10 tunsuri, tunsul e gratis.":"After 5 haircuts you spin the wheel and win a prize. After 10, your haircut is free.","Ieși din cont":"Log out"};
 const ERR_EN=[["Serviciul nu există.","This service doesn't exist."],["Scrie-ți numele.","Please enter your name."],["Scrie un număr de telefon valid.","Please enter a valid phone number."],
 ["Ziua sau ora nu sunt valide.","Invalid day or time."],["În ziua aceasta e închis.","Closed on this day."],["Ora nu e în program.","This time is outside opening hours."],["Ora a trecut deja.","This time has already passed."],
 [/^Poți programa doar în următoarele (\d+) zile\.$/,"You can only book within the next $1 days."],[/^Poți programa până pe ([\d.]+)\.$/,"You can book up to $1."],["Ai deja 3 programări active. Sună-mă pentru mai multe.","You already have 3 active bookings. Call me for more."],
@@ -531,6 +577,12 @@ $("aList").onclick=async e=>{const b=e.target.closest("[data-acancel]");if(!b)re
  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=tr("Sigur?","Sure?");setTimeout(()=>{b.dataset.sure="";b.textContent=tr("Anulează","Cancel")},4000);return}
  b.disabled=true;try{await api("/api/cancel",{id:it.id,code:it.code});const m=mine.find(x=>x.id===it.id);if(m)m.status="cancelled";await loadAccount();await refresh()}catch(err){b.disabled=false}};
 
+// ---------- sărbători: zăpadă, luminițe, urare; voucher cadou ----------
+function applyHoliday(){const on=!!(st.cfg&&st.cfg.holiday);$("cadou").hidden=!(st.cfg&&st.cfg.voucher&&st.cfg.voucher.enabled);$("vLink").hidden=$("cadou").hidden;
+ $("xmasHi").hidden=!on;$("snow").hidden=!on;renderTick();
+ if(on&&!$("snow").childElementCount){let h="";for(let i=0;i<30;i++){const x=Math.random()*100,d=9+Math.random()*12,del=-Math.random()*20,sz=8+Math.random()*12;h+=`<i style="left:${x}%;font-size:${sz}px;animation-duration:${d}s;animation-delay:${del}s">❄</i>`}$("snow").innerHTML=h}
+ const hd=document.querySelector("header.top");let li=hd.querySelector(".lights");if(on&&!li){li=document.createElement("div");li.className="lights";li.setAttribute("aria-hidden","true");li.innerHTML="<i></i>".repeat(18);hd.append(li)}if(li)li.hidden=!on}
+
 // ---------- roata norocului pe pagina principală ----------
 const WCOLS=[["#ff2d8a","#fff"],["#fff","#c2105f"],["#12060c","#ffd1e5"],["#ffd1e5","#6b0a36"]];
 function wheelSvg(slices){const n=slices.length,seg=360/n,R=150,C=150;const pt=(a,r)=>[C+r*Math.sin(a*Math.PI/180),C-r*Math.cos(a*Math.PI/180)];
@@ -579,7 +631,7 @@ async function refresh(){try{const r=await api("/api/busy");st.busy=r.busy;st.no
 
 if(L)applyStatic();else{L="ro";applyStatic();$("langPick").hidden=false}
 (async()=>{
- try{const c=await api("/api/config");st.cfg=c;st.now=c.now}catch(e){$("liveState").textContent=tr("Nu mă pot conecta. Sună-mă.","Can't connect. Please call me.");return}
+ try{const c=await api("/api/config");st.cfg=c;st.now=c.now;applyHoliday()}catch(e){$("liveState").textContent=tr("Nu mă pot conecta. Sună-mă.","Can't connect. Please call me.");return}
  st.svc=st.cfg.services[0].id;st.day=days().find(d=>hoursOf(d))||st.now.day;
  renderContact();await refresh();
  const saved=store.get();if(saved.length){try{const r=await api("/api/mine",{items:saved});mine=r.map(x=>({...x,code:(saved.find(s=>s.id===x.id)||{}).code}));store.set(mine.filter(x=>x.status==="ok").map(({id,code})=>({id,code})));renderMine()}catch(e){}}

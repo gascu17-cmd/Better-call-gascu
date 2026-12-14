@@ -119,6 +119,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-col
 .sp .spn{grid-column:1/-2}
 @media(max-width:760px){.sp{grid-template-columns:1fr 1fr}.sp .spn{grid-column:1/-1}}
 .warnday{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:rgba(255,93,108,.12);border:1px solid #ff5d6c;color:#ffb3ba;font-weight:600}
+.vbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#12060c;font:700 12px "Work Sans";padding:0 5px;margin-left:4px}
+.vi{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center;background:var(--card);border-radius:16px;padding:14px 16px;border-left:4px solid var(--line)}
+.vi.pend{border-left-color:var(--gold)}.vi.act{border-left-color:#3fbf74}.vi.done{opacity:.7}
+.vi.new{animation:flash 1.4s ease-in-out 3}
+.vi .who{font-weight:700;font-size:17px}.vi .vst{font-size:13px;font-weight:700}
+.vi .meta{color:var(--mut);font-size:14px}.vi .meta b{color:var(--ink)}.vi .meta a{color:var(--pink2);font-weight:600}
+@media(max-width:640px){.vi{grid-template-columns:1fr}.vi .acts{justify-content:flex-start}}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:#12060c;font-weight:700;padding:14px 20px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:10;max-width:calc(100% - 32px)}
 .login{max-width:380px;margin:12vh auto 0}
 ol li{margin-bottom:8px}
@@ -165,6 +172,7 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
  <div class="tabs" role="tablist">
   <button data-tab="agenda" aria-pressed="true">Agenda</button>
   <button data-tab="clients" aria-pressed="false">Clienți</button>
+  <button data-tab="vouchers" aria-pressed="false">🎁 Vouchere <span class="vbadge" id="vBadge" hidden></span></button>
   <button data-tab="cards" aria-pressed="false">Carduri fidelitate</button>
   <button data-tab="add" aria-pressed="false">Adaugă programare</button>
   <button data-tab="block" aria-pressed="false">Blochează ore</button>
@@ -183,6 +191,30 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
   <p class="warnday" id="dayWarn" hidden></p>
   <ul class="list" id="list"></ul>
   <p class="note" style="margin-top:14px" id="refreshNote">Se actualizează singur la fiecare 20 de secunde.</p>
+ </section>
+
+ <section data-view="vouchers" hidden>
+  <div class="panel">
+   <h2>Voucher vândut la frizerie</h2>
+   <p class="note" style="margin-top:0">Când cineva îți plătește un voucher direct la tine. Se activează pe loc; apoi îi trimiți linkul pe WhatsApp.</p>
+   <form id="vNew" novalidate>
+    <div class="row">
+     <div><label for="vnKind">Ce conține</label><select id="vnKind"><option value="svc">Un serviciu</option><option value="sum">O sumă</option></select></div>
+     <div id="vnSvcBox"><label for="vnSvc">Serviciul</label><select id="vnSvc"></select></div>
+     <div id="vnSumBox" hidden><label for="vnSum">Suma (lei)</label><input id="vnSum" type="number" min="10" step="10" value="100"></div>
+    </div>
+    <div class="row">
+     <div><label for="vnTo">Pentru</label><input id="vnTo" maxlength="40"></div>
+     <div><label for="vnFrom">De la</label><input id="vnFrom" maxlength="40"></div>
+     <div><label for="vnPhone">Telefonul cumpărătorului</label><input id="vnPhone" type="tel" maxlength="20"></div>
+    </div>
+    <label for="vnMsg">Mesaj (opțional)</label><input id="vnMsg" maxlength="160">
+    <button class="btn" style="margin-top:14px">Creează voucherul (plătit)</button>
+    <div class="msg" id="vnMsgOut" role="status"></div>
+   </form>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><input id="vQ" placeholder="Caută după cod, nume sau telefon" style="flex:1 1 240px" autocomplete="off"><span class="note" id="vCount"></span></div>
+  <ul class="list" id="vList"></ul>
  </section>
 
  <section data-view="clients" hidden>
@@ -278,6 +310,28 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
    </div>
    <button class="btn">Salvează</button>
    <div class="msg" id="cfgMsg" role="status"></div>
+  </form>
+  <form id="vcForm" class="panel" style="margin-top:22px" novalidate>
+   <h2>Vouchere cadou</h2>
+   <label style="display:flex;gap:8px;align-items:center;margin:0 0 6px"><input type="checkbox" id="vcOn" style="width:auto"> Clienții pot comanda vouchere de pe site</label>
+   <div class="row">
+    <div><label for="vcAmts">Sumele din care se poate alege (lei, despărțite prin virgulă)</label><input id="vcAmts" placeholder="50, 100, 150, 200"></div>
+    <div><label for="vcMonths">Valabil (luni de la plată)</label><input id="vcMonths" type="number" min="1" max="24"></div>
+   </div>
+   <label for="vcPay">Date pentru plata prin transfer (apar la cel care comandă)</label>
+   <textarea id="vcPay" maxlength="300" rows="3" placeholder="ex. IBAN RO00 BANK 0000 0000 0000 0000, titular Gașcu ... sau Revolut @gascu"></textarea>
+   <button class="btn" style="margin-top:12px">Salvează</button>
+   <div class="msg" id="vcMsg" role="status"></div>
+  </form>
+  <form id="hdForm" class="panel" style="margin-top:22px" novalidate>
+   <h2>Tema de sărbători</h2>
+   <p class="note" style="margin-top:0">Zăpadă care cade, luminițe sub meniu, urarea „🎄 Sărbători fericite!” și mesaje de sărbători în banda roz.</p>
+   <div class="row">
+    <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="hdOn" style="width:auto"> Pornită</label>
+    <div><label for="hdUntil">Se oprește singură după data</label><input id="hdUntil" type="date"></div>
+   </div>
+   <button class="btn" style="margin-top:12px">Salvează</button>
+   <div class="msg" id="hdMsg" role="status"></div>
   </form>
   <form id="whForm" class="panel" style="margin-top:22px" novalidate>
    <h2>Roata norocului</h2>
@@ -415,7 +469,7 @@ $("logout").onclick=()=>{try{localStorage.removeItem("bcg_pw")}catch(e){}pw="";l
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;
  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
  document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab);
- if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="settings"){renderSpecial();renderWheelCfg()}if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="clients")loadClients();if(b.dataset.tab==="settings")renderCfg()};
+ if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="settings"){renderSpecial();renderWheelCfg();renderVcCfg()}if(b.dataset.tab==="vouchers")loadVouchers();if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="clients")loadClients();if(b.dataset.tab==="settings")renderCfg()};
 
 // ---------- agenda ----------
 const roDay=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -654,6 +708,40 @@ $("bkGo").onclick=async()=>{const c=bk.c,svc=st.cfg.services.find(x=>x.id===bk.s
   bk.last={day:bk.day,start:bk.time,svc:bk.svc};bkLangRender();$("bkDone").hidden=false;bk.time=null;await load();bkRender()}
  catch(err){say("bkMsg",err.message,"err");$("bkGo").disabled=false}};
 
+// ---------- vouchere ----------
+const vLabel={pending:["⏳ Așteaptă plata","pend"],active:["✅ Activ","act"],used:["✔️ Folosit","done"],expired:["⌛ Expirat","done"],cancelled:["✖ Anulat","done"]};
+let vCache={},vTimer=null;
+const vUrl=v=>location.origin+"/voucher?id="+encodeURIComponent(v.id);
+function vWa(v){const num=intlPhone(v.buyerPhone||"");if(num.replace(/\D/g,"").length<9)return "";const first=firstName(v.from);
+ const t=v.lang==="en"?`Hi, ${first}! I got your payment, the gift voucher for ${v.to} is now active 🎁\n${vUrl(v)}\nSend this link to ${v.to}. Merry Christmas! 💈`:`Salut, ${first}! Am primit plata, voucherul cadou pentru ${v.to} e activ 🎁\n${vUrl(v)}\nTrimite-i linkul ăsta lui ${v.to}. Crăciun fericit! 💈`;
+ return `https://wa.me/${num}?text=${encodeURIComponent(t)}`}
+async function loadVouchers(){try{const r=await api("vouchers?q="+encodeURIComponent($("vQ").value.trim()));vCache=Object.fromEntries(r.vouchers.map(v=>[v.id,v]));
+ const pend=r.vouchers.filter(v=>v.status==="pending").length;$("vBadge").hidden=!pend;$("vBadge").textContent=pend;
+ $("vCount").textContent=r.vouchers.length+(r.vouchers.length===1?" voucher":" vouchere")+(pend?` · ${pend} așteaptă plata`:"");
+ $("vList").innerHTML=r.vouchers.length?r.vouchers.map(v=>{const [lbl,cls]=vLabel[v.status]||[v.status,"done"];const wa=vWa(v);
+  return `<li class="vi ${cls}" id="v-${esc(v.id)}"><span><span class="who">${esc(v.title)}</span> <span class="vst">${lbl}</span><br><span class="meta">pentru <b>${esc(v.to)}</b>, de la ${esc(v.from)}${v.buyerPhone?` · <a href="tel:${esc(String(v.buyerPhone).replace(/[^\d+]/g,""))}">${esc(v.buyerPhone)}</a>`:""}<br>cod <b>${esc(v.code)}</b> · ${v.amount} lei${v.expires?" · valabil până pe "+esc(pretty(v.expires).toLowerCase()):""}${v.used?" · folosit pe "+esc(pretty(roDayIso(v.used)).toLowerCase()):""}${v.message?`<br>„${esc(v.message)}”`:""}</span></span>
+   <span class="acts">${v.status==="pending"?`<button class="btn small gold" data-vpay="${esc(v.id)}">✅ Marchează plătit</button>`:""}${v.status==="active"||v.status==="expired"?`<button class="btn small" data-vuse="${esc(v.id)}">Folosește acum</button>`:""}${v.status==="used"?`<button class="btn ghost small" data-vunuse="${esc(v.id)}">Anulează folosirea</button>`:""}${wa&&v.status!=="cancelled"?`<a class="btn small wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:""}<a class="btn ghost small" href="${esc(vUrl(v))}" target="_blank" rel="noopener">Vezi</a>${v.status==="pending"||v.status==="active"?`<button class="btn danger small" data-vcancel="${esc(v.id)}">Anulează</button>`:""}</span></li>`}).join("")
+  :`<li class="empty">${$("vQ").value?"Niciun voucher găsit.":"Niciun voucher încă."}</li>`}catch(e){}}
+$("vQ").oninput=()=>{clearTimeout(vTimer);vTimer=setTimeout(loadVouchers,250)};
+$("vList").onclick=async e=>{const b=e.target.closest("[data-vpay],[data-vuse],[data-vunuse],[data-vcancel]");if(!b)return;
+ const id=b.dataset.vpay||b.dataset.vuse||b.dataset.vunuse||b.dataset.vcancel;const act=b.dataset.vpay?"pay":b.dataset.vuse?"use":b.dataset.vunuse?"unuse":"cancel";
+ if((act==="cancel"||act==="use")&&b.dataset.sure!=="1"){b.dataset.sure="1";const t=b.textContent;b.textContent="Sigur? Apasă iar";setTimeout(()=>{b.dataset.sure="";b.textContent=t},4000);return}
+ b.disabled=true;try{const v=await api("vouchers/"+act,{id,force:b.dataset.force==="1"});await loadVouchers();
+  alertMsg(act==="pay"?`Voucher activ ✓ Trimite-i lui ${firstName(v.from)} linkul pe WhatsApp.`:act==="use"?`Voucher folosit ✓ (${v.title})`:act==="unuse"?"Am anulat folosirea.":"Voucher anulat.")}
+ catch(err){b.disabled=false;if(/expirat/.test(err.message)){b.dataset.force="1";b.dataset.sure="1";b.textContent="Acceptă totuși";}alertMsg(err.message)}};
+$("vnKind").onchange=()=>{$("vnSvcBox").hidden=$("vnKind").value!=="svc";$("vnSumBox").hidden=$("vnKind").value!=="sum"};
+function fillVn(){$("vnSvc").innerHTML=st.cfg.services.map(x=>`<option value="${esc(x.id)}">${esc(x.n)} · ${esc(x.p)} lei</option>`).join("")}
+$("vNew").onsubmit=async e=>{e.preventDefault();try{const v=await api("vouchers/new",{kind:$("vnKind").value,svc:$("vnSvc").value,amount:Number($("vnSum").value),to:$("vnTo").value,from:$("vnFrom").value,phone:$("vnPhone").value,message:$("vnMsg").value});
+ ["vnTo","vnFrom","vnPhone","vnMsg"].forEach(i=>$(i).value="");say("vnMsgOut",`Voucher creat ✓ cod ${v.code}`,"ok");await loadVouchers();const wa=vWa(v);if(wa)window.open(wa,"_blank","noopener")}catch(err){say("vnMsgOut",err.message,"err")}};
+async function voucherFromUrl(){const id=new URLSearchParams(location.search).get("voucher");if(!id)return;history.replaceState(null,"","/admin");
+ document.querySelector('[data-tab="vouchers"]').click();try{const v=await api("vouchers/one?id="+encodeURIComponent(id));$("vQ").value=v.code;await loadVouchers();
+  const el=document.getElementById("v-"+v.id);if(el){el.classList.add("new");el.scrollIntoView({block:"center"})}alertMsg(v.status==="active"?`Voucher valabil: ${v.title}, pentru ${v.to}. Apasă „Folosește acum”.`:`Voucher: ${(vLabel[v.status]||[v.status])[0]}`)}catch(err){alertMsg("Voucherul nu a fost găsit.")}}
+// setări vouchere + temă
+async function renderVcCfg(){try{const c=await api("voucher-cfg");$("vcOn").checked=!!c.enabled;$("vcAmts").value=c.amounts.join(", ");$("vcMonths").value=c.months;$("vcPay").value=c.payInfo||""}catch(e){}
+ try{const h=await api("holiday");$("hdOn").checked=!!h.enabled;$("hdUntil").value=h.until}catch(e){}}
+$("vcForm").onsubmit=async e=>{e.preventDefault();try{await api("voucher-cfg",{enabled:$("vcOn").checked,amounts:$("vcAmts").value.split(/[ ,;]+/).map(Number).filter(Boolean),months:Number($("vcMonths").value),payInfo:$("vcPay").value});renderVcCfg();say("vcMsg","Salvat.","ok")}catch(err){say("vcMsg",err.message,"err")}};
+$("hdForm").onsubmit=async e=>{e.preventDefault();try{await api("holiday",{enabled:$("hdOn").checked,until:$("hdUntil").value});say("hdMsg","Salvat. Site-ul arată deja schimbarea.","ok")}catch(err){say("hdMsg",err.message,"err")}};
+
 // ---------- roata norocului (setări) ----------
 let wheelCfg=null;
 function whRow(x){return `<div class="wrow"><input data-k="l" maxlength="28" value="${esc(x.l||"")}" placeholder="ex. 10% reducere"><input data-k="e" maxlength="28" value="${esc(x.e||"")}" placeholder="ex. 10% off"><input class="full" data-k="d" maxlength="60" value="${esc(x.d||"")}" placeholder="(opțional)"><input type="number" min="0" max="1000" data-k="w" value="${esc(x.w??10)}" aria-label="Șansă"><span class="pct"></span><button class="btn danger small" type="button" data-whdel>Șterge</button><input type="hidden" data-k="id" value="${esc(x.id||"")}"><input type="hidden" data-k="de" value="${esc(x.de||"")}"></div>`}
@@ -688,7 +776,8 @@ $("spForm").onsubmit=async e=>{e.preventDefault();
 async function start(){$("loginView").hidden=true;$("app").hidden=false;refreshPush();
  st.cfg=await api("config");try{st.special=(await api("special")).list}catch(e){st.special=[]}if(!$("spRows").closest("[data-view]").hidden)renderSpecial();fillSvc();await load(true);
  $("aDay").value=st.now.day;$("bDay").value=st.now.day;
- setInterval(()=>{if(!document.hidden)load().catch(()=>{})},20000);stampFromUrl()}
+ setInterval(()=>{if(!document.hidden)load().catch(()=>{})},20000);stampFromUrl();voucherFromUrl();fillVn();
+ api("vouchers").then(r=>{const n=r.vouchers.filter(v=>v.status==="pending").length;$("vBadge").hidden=!n;$("vBadge").textContent=n}).catch(()=>{})}
 $("setupForm").onsubmit=async e=>{e.preventDefault();if($("sPw").value!==$("sPw2").value){say("setupMsg","Parolele nu sunt la fel.","err");return}
  try{const r=await fetch("/api/setup",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:$("sCode").value,password:$("sPw").value})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Eroare.");
   pw=$("sPw").value;try{localStorage.setItem("bcg_pw",pw)}catch(e){}$("setupView").hidden=true;start()}catch(err){say("setupMsg",err.message,"err")}};

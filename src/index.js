@@ -32,6 +32,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS card_log_booking ON card_log(booking_id)`,
   `CREATE TABLE IF NOT EXISTS prizes (id TEXT PRIMARY KEY, card_id TEXT NOT NULL, label TEXT NOT NULL, label_en TEXT, created TEXT NOT NULL, used TEXT)`,
   `CREATE INDEX IF NOT EXISTS prizes_card ON prizes(card_id, created)`,
+  `CREATE TABLE IF NOT EXISTS vouchers (id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, kind TEXT NOT NULL, svc TEXT, title TEXT NOT NULL, title_en TEXT, amount INTEGER NOT NULL, from_name TEXT NOT NULL, to_name TEXT NOT NULL, message TEXT, buyer_phone TEXT, lang TEXT, status TEXT NOT NULL, created TEXT NOT NULL, paid TEXT, expires TEXT, used TEXT, note TEXT)`,
+  `CREATE INDEX IF NOT EXISTS vouchers_status ON vouchers(status, created)`,
   `CREATE TABLE IF NOT EXISTS blocks (id TEXT PRIMARY KEY, day TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL, note TEXT)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, label TEXT, created TEXT NOT NULL)`,
@@ -685,12 +687,133 @@ async function clientStatus(req, env) {
   return json(out);
 }
 
+// ---- vouchere cadou: cerere pe site → plată la frizerie sau prin transfer → frizerul îl activează ----
+const VOUCHER_DEFAULT = { enabled: true, amounts: [50, 100, 150, 200], months: 3, payInfo: "" };
+// ---- tema de sărbători (zăpadă, luminițe, urare) ----
+const HOLIDAY_DEFAULT = { enabled: true, until: "2027-01-07" };
+async function getHoliday(db) { return { ...HOLIDAY_DEFAULT, ...((await getSetting(db, "holiday", null)) || {}) }; }
+async function getVoucherCfg(db) {
+  const v = await getSetting(db, "voucher", null);
+  return { ...VOUCHER_DEFAULT, ...(v || {}) };
+}
+function voucherCode() {
+  const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = crypto.getRandomValues(new Uint8Array(6));
+  return "GASCU-" + Array.from(r, (b) => a[b % a.length]).join("");
+}
+function addMonths(day, n) { const d = new Date(day + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); }
+function voucherStatus(v) {
+  if (v.status === "active" && v.expires && v.expires < nowRO().day) return "expired";
+  return v.status;
+}
+function voucherPublic(v) {
+  const st = voucherStatus(v);
+  return { id: v.id, code: st === "pending" ? "" : v.code, kind: v.kind, title: v.title, titleEn: v.title_en || "", amount: v.amount, from: v.from_name, to: v.to_name,
+    message: v.message || "", status: st, created: v.created, expires: v.expires || "", used: v.used || "" };
+}
+async function makeVoucher(db, b, status) {
+  const cfg = await getConfig(db), vc = await getVoucherCfg(db);
+  const from = clean(b.from, 40), to = clean(b.to, 40), message = clean(b.message, 160), phone = clean(b.phone, 20);
+  if (from.length < 2) return { error: "Scrie de la cine e voucherul." };
+  if (to.length < 2) return { error: "Scrie pentru cine e voucherul." };
+  let kind, svcId = null, title, titleEn, amount;
+  if (b.kind === "svc") {
+    const svc = cfg.services.find((x) => x.id === b.svc);
+    if (!svc) return { error: "Alege un serviciu." };
+    kind = "svc"; svcId = svc.id; title = svc.n; titleEn = svc.nEn || svc.n; amount = svc.p;
+  } else {
+    amount = Math.round(Number(b.amount) || 0);
+    if (status === "pending" && !vc.amounts.includes(amount)) return { error: "Alege o sumă din listă." };
+    if (amount < 10 || amount > 5000) return { error: "Suma nu e validă." };
+    kind = "sum"; title = `${amount} lei`; titleEn = `${amount} lei`;
+  }
+  if (status === "pending" && phone.replace(/\D/g, "").length < 9) return { error: "Scrie numărul tău de telefon, ca Gașcu să te poată contacta pentru plată." };
+  const id = rid(14), now = new Date().toISOString();
+  let code = voucherCode();
+  for (let i = 0; i < 3 && (await db.prepare("SELECT 1 FROM vouchers WHERE code = ?").bind(code).first()); i++) code = voucherCode();
+  const active = status === "active";
+  await db.prepare("INSERT INTO vouchers (id, code, kind, svc, title, title_en, amount, from_name, to_name, message, buyer_phone, lang, status, created, paid, expires) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, code, kind, svcId, title, titleEn, amount, from, to, message, phone, b.lang === "en" ? "en" : "ro", status, now, active ? now : null, active ? addMonths(nowRO().day, vc.months) : null).run();
+  return { v: await db.prepare("SELECT * FROM vouchers WHERE id = ?").bind(id).first() };
+}
+async function publicVoucher(req, env, url, ctx) {
+  const db = env.DB;
+  if (req.method === "GET") {
+    const v = await db.prepare("SELECT * FROM vouchers WHERE id = ?").bind(url.searchParams.get("id") || "").first();
+    if (!v) return err("Voucherul nu a fost găsit.", 404);
+    const vc = await getVoucherCfg(db), cfg = await getConfig(db);
+    return json({ ...voucherPublic(v), payInfo: vc.payInfo, months: vc.months, phone: cfg.phone, address: cfg.address });
+  }
+  const vc = await getVoucherCfg(db);
+  if (!vc.enabled) return err("Voucherele nu sunt disponibile acum.", 403);
+  const b = await body(req);
+  const pend = await db.prepare("SELECT COUNT(*) AS n FROM vouchers WHERE status = 'pending' AND buyer_phone = ?").bind(clean(b.phone, 20)).first();
+  if (pend && pend.n >= 5) return err("Ai deja mai multe vouchere care așteaptă plata. Sună-l pe Gașcu.", 429);
+  const r = await makeVoucher(db, b, "pending");
+  if (r.error) return err(r.error);
+  ctx.waitUntil(notify(env, db, "🎁 Cerere voucher cadou", `${r.v.title} · de la ${r.v.from_name} (${r.v.buyer_phone}) pentru ${r.v.to_name}. Activează-l din agendă după plată.`, url.origin));
+  return json(voucherPublic(r.v));
+}
+async function adminVouchers(req, env, p, url) {
+  const db = env.DB;
+  const one = async (id) => db.prepare("SELECT * FROM vouchers WHERE id = ? OR code = ?").bind(String(id || ""), String(id || "").toUpperCase()).first();
+  const out = (v) => ({ ...voucherPublic(v), code: v.code, buyerPhone: v.buyer_phone || "", lang: v.lang || "ro", paid: v.paid || "", rawStatus: v.status });
+  if (p === "/vouchers" && req.method === "GET") {
+    const q = (url.searchParams.get("q") || "").trim();
+    const rows = q
+      ? (await db.prepare("SELECT * FROM vouchers WHERE code LIKE ?1 OR from_name LIKE ?1 OR to_name LIKE ?1 OR buyer_phone LIKE ?1 ORDER BY created DESC LIMIT 200").bind(`%${q}%`).all()).results
+      : (await db.prepare("SELECT * FROM vouchers ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, created DESC LIMIT 200").all()).results;
+    return json({ vouchers: rows.map(out) });
+  }
+  if (p === "/vouchers/one" && req.method === "GET") { const v = await one(url.searchParams.get("id")); return v ? json(out(v)) : err("Voucherul nu a fost găsit.", 404); }
+  if (p === "/vouchers/new" && req.method === "POST") { const r = await makeVoucher(db, await body(req), "active"); return r.error ? err(r.error) : json(out(r.v)); }
+  const b = await body(req);
+  const v = await one(b.id);
+  if (!v) return err("Voucherul nu a fost găsit.", 404);
+  const now = new Date().toISOString();
+  if (p === "/vouchers/pay" && req.method === "POST") {
+    if (v.status !== "pending") return err("Voucherul nu mai așteaptă plata.");
+    const vc = await getVoucherCfg(db);
+    await db.prepare("UPDATE vouchers SET status = 'active', paid = ?, expires = ? WHERE id = ?").bind(now, addMonths(nowRO().day, vc.months), v.id).run();
+  } else if (p === "/vouchers/use" && req.method === "POST") {
+    const st = voucherStatus(v);
+    if (st === "pending") return err("Voucherul n-a fost plătit încă.");
+    if (st === "used") return err("Voucherul a fost deja folosit.");
+    if (st === "cancelled") return err("Voucherul a fost anulat.");
+    if (st === "expired" && !b.force) return err("Voucherul a expirat. Apasă din nou dacă vrei să-l accepți totuși.", 409);
+    await db.prepare("UPDATE vouchers SET status = 'used', used = ? WHERE id = ?").bind(now, v.id).run();
+  } else if (p === "/vouchers/unuse" && req.method === "POST") {
+    if (v.status !== "used") return err("Voucherul nu e folosit.");
+    await db.prepare("UPDATE vouchers SET status = 'active', used = NULL WHERE id = ?").bind(v.id).run();
+  } else if (p === "/vouchers/cancel" && req.method === "POST") {
+    await db.prepare("UPDATE vouchers SET status = 'cancelled' WHERE id = ?").bind(v.id).run();
+  } else return err("Nu există.", 404);
+  return json(out(await one(v.id)));
+}
+
 // ---- admin ----
 async function admin(req, env, url) {
   const db = env.DB;
   const p = url.pathname.replace("/api/admin", "");
   if (p === "/login") return json({ ok: true });
   if (p.startsWith("/cards") || p === "/clients") { const r = await adminCards(req, env, p, url); if (r) return r; }
+  if (p.startsWith("/vouchers")) return await adminVouchers(req, env, p, url);
+  if (p === "/voucher-cfg" && req.method === "GET") return json(await getVoucherCfg(db));
+  if (p === "/voucher-cfg" && req.method === "POST") {
+    const b = await body(req);
+    const amounts = [...new Set((Array.isArray(b.amounts) ? b.amounts : []).map((x) => Math.round(Number(x) || 0)).filter((x) => x >= 10 && x <= 5000))].sort((a, c) => a - c).slice(0, 8);
+    if (!amounts.length) return err("Pune cel puțin o sumă.");
+    const months = Math.round(Number(b.months) || 3);
+    const v = { enabled: !!b.enabled, amounts, months: months >= 1 && months <= 24 ? months : 3, payInfo: String(b.payInfo ?? "").replace(/\r/g, "").replace(/[\u0000-\u0009\u000b-\u001f<>]/g, "").trim().slice(0, 300) };
+    await setSetting(db, "voucher", v);
+    return json(v);
+  }
+  if (p === "/holiday" && req.method === "GET") return json(await getHoliday(db));
+  if (p === "/holiday" && req.method === "POST") {
+    const b = await body(req);
+    const v = { enabled: !!b.enabled, until: DAY_RE.test(String(b.until || "")) ? String(b.until) : HOLIDAY_DEFAULT.until };
+    await setSetting(db, "holiday", v);
+    return json(v);
+  }
   if (p === "/bookings" && req.method === "GET") {
     const from = url.searchParams.get("from"), to = url.searchParams.get("to");
     if (!DAY_RE.test(from || "") || !DAY_RE.test(to || "")) return err("Interval invalid.");
@@ -865,7 +988,8 @@ export default {
         const now = nowRO();
         const special = (await getSpecial(env.DB)).filter((x) => x.to >= now.day);
         const wheel = await getWheel(env.DB);
-        return json({ wheel: { enabled: !!wheel.enabled, at: wheel.at, slices: wheel.prizes.map((x) => ({ l: x.l, e: x.e || "" })) }, loyaltyGoal: cfg.loyaltyGoal, services: cfg.services, hours: cfg.hours, special, step: cfg.step, daysAhead: cfg.daysAhead, bookUntil: cfg.bookUntil, lastDay: lastBookDay(cfg, now.day), phone: cfg.phone, address: cfg.address, now });
+        const hol = await getHoliday(env.DB), vc = await getVoucherCfg(env.DB);
+        return json({ holiday: !!hol.enabled && now.day <= hol.until, voucher: { enabled: !!vc.enabled, amounts: vc.amounts, months: vc.months }, wheel: { enabled: !!wheel.enabled, at: wheel.at, slices: wheel.prizes.map((x) => ({ l: x.l, e: x.e || "" })) }, loyaltyGoal: cfg.loyaltyGoal, services: cfg.services, hours: cfg.hours, special, step: cfg.step, daysAhead: cfg.daysAhead, bookUntil: cfg.bookUntil, lastDay: lastBookDay(cfg, now.day), phone: cfg.phone, address: cfg.address, now });
       }
       if (url.pathname === "/api/busy") {
         const now = nowRO();
@@ -885,6 +1009,7 @@ export default {
         return r.error ? err(r.error, 409) : json(r);
       }
       if (url.pathname.startsWith("/api/account/")) return await account(req, env, url, ctx);
+      if (url.pathname === "/api/voucher") return await publicVoucher(req, env, url, ctx);
       if (url.pathname === "/api/setup" && req.method === "GET") return json({ needed: await setupNeeded(env) });
       if (url.pathname === "/api/setup" && req.method === "POST") {
         if (!(await setupNeeded(env))) return err("Parola e deja setată.", 409);
