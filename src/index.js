@@ -72,7 +72,7 @@ const SPECIAL_SEED = [
   { from: "2026-12-20", to: "2026-12-23", open: [9, 20], note: "Program de sărbători" },
   { from: "2026-12-24", to: "2026-12-24", open: [9, 13], surcharge: 50, note: "Ajunul Crăciunului" },
   { from: "2026-12-25", to: "2026-12-26", open: null, note: "Crăciun" },
-  { from: "2026-12-31", to: "2026-12-31", open: [9, 15], note: "Revelion" },
+  { from: "2026-12-31", to: "2026-12-31", open: [9, 15], surcharge: 50, note: "Revelion" },
 ];
 const AJUN = { from: "2026-12-24", to: "2026-12-24", open: [9, 13], surcharge: 50, note: "Ajunul Crăciunului" };
 // pune Ajunul (24 dec) separat, tăind din perioada care îl cuprindea deja
@@ -90,7 +90,7 @@ function withAjun(list) {
 // (dacă le șterge din agendă, nu mai apar), și doar dacă zilele nu au deja alt program special.
 const SPECIAL_ADD = [
   { key: "sp_add_craciun_2026", entry: { from: "2026-12-25", to: "2026-12-26", open: null, note: "Crăciun" } },
-  { key: "sp_add_revelion_2026", entry: { from: "2026-12-31", to: "2026-12-31", open: [9, 15], note: "Revelion" } },
+  { key: "sp_add_revelion_2026", entry: { from: "2026-12-31", to: "2026-12-31", open: [9, 15], surcharge: 50, note: "Revelion" } },
 ];
 async function getSpecial(db) {
   let list = await getSetting(db, "special", null);
@@ -106,6 +106,14 @@ async function getSpecial(db) {
       await setSetting(db, "special", list);
     }
     await setSetting(db, m.key, true);
+  }
+  // cererea frizerului: pe 31 decembrie 2026 toate serviciile +50 lei (o singură dată)
+  if (Array.isArray(list) && !(await getSetting(db, "sp_rev_plus50_2026", null))) {
+    const d = "2026-12-31";
+    if (list.some((x) => x.from <= d && d <= x.to)) list = list.map((x) => (x.from <= d && d <= x.to && x.open ? { ...x, surcharge: 50 } : x));
+    else list = [...list, { from: d, to: d, open: [9, 15], surcharge: 50, note: "Revelion" }].sort((a, c) => a.from.localeCompare(c.from));
+    await setSetting(db, "special", list);
+    await setSetting(db, "sp_rev_plus50_2026", true);
   }
   return Array.isArray(list) ? list : SPECIAL_SEED;
 }
@@ -886,7 +894,7 @@ async function admin(req, env, url) {
     list.sort((a, c) => a.from.localeCompare(c.from));
     await setSetting(db, "special", list);
     // frizerul a salvat lista lui: modificările automate de sărbători nu se mai aplică peste ea
-    for (const k of ["sp_ajun_2026", ...SPECIAL_ADD.map((m) => m.key)]) await setSetting(db, k, true);
+    for (const k of ["sp_ajun_2026", "sp_rev_plus50_2026", ...SPECIAL_ADD.map((m) => m.key)]) await setSetting(db, k, true);
     return json({ list });
   }
   if (p === "/config" && req.method === "POST") {
