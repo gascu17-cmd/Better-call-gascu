@@ -22,6 +22,12 @@ Site-ul frizeriei, cu programări online, agendă pentru frizer și notificări 
 
 Deschide `/admin` în Chrome sau Safari pe telefon și alege **Adaugă pe ecranul principal**. Se deschide ca o aplicație.
 
+## Programările în Calendarul iPhone-ului
+
+În agendă, la **Notificări → Agenda în Calendarul telefonului**, apasă **📅 Adaugă în Calendar** pe iPhone și confirmă cu **Subscribe**. Programările (nume, serviciu, telefon) apar în aplicația Calendar și în widgetul ei și se actualizează singure. Linkul e secret; dacă ajunge la altcineva, apasă **Schimbă linkul** și adaugă calendarul din nou.
+
+Agenda deschide direct o zi cu `/admin?day=2026-12-18`.
+
 ## Domeniu propriu (opțional)
 
 Cumpără un domeniu (ex. `bettercallgascu.ro`) și adaugă-l în Cloudflare la **Workers & Pages → better-call-gascu → Settings → Domains & Routes**.
