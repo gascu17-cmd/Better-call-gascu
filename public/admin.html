@@ -362,6 +362,17 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
 
  <section data-view="telegram" hidden>
   <div class="panel">
+   <h2>Agenda în Calendarul telefonului</h2>
+   <p style="margin-top:0">Programările tale, cu numele clientului, serviciul și telefonul, apar în aplicația <b>Calendar</b> de pe iPhone și în widgetul ei. Se actualizează singure (de obicei în cel mult 15 minute).</p>
+   <ol>
+    <li>Deschide pagina asta pe iPhone și apasă <b>📅 Adaugă în Calendar</b>.</li>
+    <li>Confirmă cu <b>Subscribe</b> („Abonează-te”), apoi <b>Done</b>.</li>
+   </ol>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" id="calAdd" href="#">📅 Adaugă în Calendar</a><button class="btn ghost" id="calCopy" type="button">Copiază linkul</button><button class="btn ghost small" id="calReset" type="button">Schimbă linkul</button></div>
+   <div class="msg" id="calMsg" role="status"></div>
+   <p class="note">Dacă butonul nu deschide Calendarul: apasă <b>Copiază linkul</b>, apoi în iPhone mergi la Setări → Calendar → Conturi → Adaugă cont → Altul → Adaugă calendar abonat și lipește linkul. Linkul e secret: cine îl are vede programările, așa că nu-l trimite nimănui. Dacă a ajuns la altcineva, apasă <b>Schimbă linkul</b> și adaugă calendarul din nou.</p>
+  </div>
+  <div class="panel">
    <h2>Notificări pe telefon</h2>
    <p id="pushState" style="font-weight:700"></p>
    <div id="pushInstall" hidden>
@@ -469,7 +480,7 @@ $("logout").onclick=()=>{try{localStorage.removeItem("bcg_pw")}catch(e){}pw="";l
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;
  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
  document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab);
- if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="settings"){renderSpecial();renderWheelCfg();renderVcCfg()}if(b.dataset.tab==="vouchers")loadVouchers();if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="clients")loadClients();if(b.dataset.tab==="settings")renderCfg()};
+ if(b.dataset.tab==="telegram"){loadTg();refreshPush();loadCal()}if(b.dataset.tab==="settings"){renderSpecial();renderWheelCfg();renderVcCfg()}if(b.dataset.tab==="vouchers")loadVouchers();if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="clients")loadClients();if(b.dataset.tab==="settings")renderCfg()};
 
 // ---------- agenda ----------
 const roDay=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -610,6 +621,16 @@ $("pwForm").onsubmit=async e=>{e.preventDefault();if($("nPw").value!==$("nPw2").
  try{await api("password",{password:$("nPw").value});pw=$("nPw").value;try{localStorage.setItem("bcg_pw",pw)}catch(e){}$("nPw").value=$("nPw2").value="";say("pwMsg","Parola a fost schimbată.","ok")}catch(err){say("pwMsg",err.message,"err")}};
 $("tgConnect").onclick=async()=>{try{await api("telegram/connect",{});say("tgMsg","Conectat! Verifică Telegram.","ok");loadTg()}catch(err){say("tgMsg",err.message,"err")}};
 $("tgTest").onclick=async()=>{try{await api("telegram/test",{});say("tgMsg","Mesaj trimis.","ok")}catch(err){say("tgMsg",err.message,"err")}};
+
+// ---------- agenda în Calendarul telefonului (abonament .ics cu link secret) ----------
+let calKey="";
+const calUrl=()=>location.host+"/api/agenda.ics?k="+encodeURIComponent(calKey);
+async function loadCal(){try{calKey=(await api("calfeed")).key;$("calAdd").href="webcal://"+calUrl()}catch(e){}}
+$("calAdd").onclick=e=>{if(!calKey){e.preventDefault();say("calMsg","O clipă, se pregătește linkul… Apasă din nou.","");loadCal()}};
+$("calCopy").onclick=async()=>{if(!calKey)await loadCal();if(!calKey)return;
+ try{await navigator.clipboard.writeText("https://"+calUrl());say("calMsg","Linkul e copiat. Lipește-l în Setări → Calendar → Conturi.","ok")}catch(e){say("calMsg","Nu l-am putut copia. Ține apăsat pe „Adaugă în Calendar” și alege Copiază.","err")}};
+$("calReset").onclick=async()=>{if(!confirm("Linkul vechi nu va mai merge. Va trebui să adaugi din nou calendarul pe fiecare telefon. Continui?"))return;
+ try{calKey=(await api("calfeed/reset",{})).key;$("calAdd").href="webcal://"+calUrl();say("calMsg","Gata, link nou. Șterge din telefon calendarul vechi „Agenda Gașcu” și adaugă-l din nou.","ok")}catch(err){say("calMsg",err.message,"err")}};
 
 // ---------- carduri de fidelitate ----------
 let cm=null;
@@ -775,6 +796,7 @@ $("spForm").onsubmit=async e=>{e.preventDefault();
 
 async function start(){$("loginView").hidden=true;$("app").hidden=false;refreshPush();
  st.cfg=await api("config");try{st.special=(await api("special")).list}catch(e){st.special=[]}if(!$("spRows").closest("[data-view]").hidden)renderSpecial();fillSvc();await load(true);
+ {const qd=new URLSearchParams(location.search).get("day");if(/^\d{4}-\d{2}-\d{2}$/.test(qd||"")){st.day=qd;renderAgenda()}} // ?day=2026-12-18 deschide ziua aceea (din widget)
  $("aDay").value=st.now.day;$("bDay").value=st.now.day;
  setInterval(()=>{if(!document.hidden)load().catch(()=>{})},20000);stampFromUrl();voucherFromUrl();fillVn();
  api("vouchers").then(r=>{const n=r.vouchers.filter(v=>v.status==="pending").length;$("vBadge").hidden=!n;$("vBadge").textContent=n}).catch(()=>{})}

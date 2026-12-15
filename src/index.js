@@ -454,8 +454,51 @@ async function ics(req, env, url) {
   });
 }
 
+// ---- agenda frizerului ca abonament de calendar (.ics), pentru Calendarul de pe telefon ----
+// Linkul are o cheie secretă (generată aici, ținută în settings); din agendă se poate schimba oricând.
+async function calKey(db) {
+  let k = await getSetting(db, "cal_key", null);
+  if (!k) { k = rid(32); await setSetting(db, "cal_key", k); }
+  return k;
+}
+// rândurile .ics mai lungi de 75 de octeți se împart (RFC 5545)
+function icsFold(line) {
+  const out = [];
+  let cur = "", bytes = 0;
+  for (const ch of line) {
+    const n = utf8(ch).length;
+    if (bytes + n > (out.length ? 74 : 75)) { out.push(cur); cur = ""; bytes = 0; }
+    cur += ch; bytes += n;
+  }
+  out.push(cur);
+  return out.join("\r\n ");
+}
+async function agendaIcs(env, url) {
+  const db = env.DB;
+  const stored = await getSetting(db, "cal_key", null), k = url.searchParams.get("k") || "";
+  if (!stored || k.length < 20 || !(await safeEqual(k, stored))) return new Response("Linkul nu e bun sau a fost schimbat din agendă.", { status: 404 });
+  const now = nowRO(), from = addDays(now.day, -14), to = addDays(now.day, 90), stamp = icsDate(new Date());
+  const bookings = (await db.prepare("SELECT id, day, start, end, service_name, price, name, phone FROM bookings WHERE status = 'ok' AND day >= ? AND day <= ? ORDER BY day, start").bind(from, to).all()).results;
+  const blocks = (await db.prepare("SELECT id, day, start, end, note FROM blocks WHERE day >= ? AND day <= ? ORDER BY day, start").bind(from, to).all()).results;
+  const ev = (uid, day, s, e, summary, desc) => [
+    "BEGIN:VEVENT", `UID:${uid}@agenda.bettercallgascu`, `DTSTAMP:${stamp}`,
+    `DTSTART:${icsDate(roToUtc(day, s))}`, `DTEND:${icsDate(roToUtc(day, Math.min(e, 1440)))}`,
+    `SUMMARY:${icsText(summary)}`, ...(desc ? [`DESCRIPTION:${icsText(desc)}`] : []), "END:VEVENT",
+  ];
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Better Call Gascu//Agenda//RO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "X-WR-CALNAME:Agenda Gașcu", "X-WR-TIMEZONE:Europe/Bucharest", "REFRESH-INTERVAL;VALUE=DURATION:PT15M", "X-PUBLISHED-TTL:PT15M",
+    ...bookings.flatMap((b) => ev(b.id, b.day, b.start, b.end, `💈 ${b.name} · ${b.service_name}`, `${b.phone} · ${b.price} lei`)),
+    ...blocks.flatMap((b) => ev("b-" + b.id, b.day, b.start, b.end, "⛔ Ocupat" + (b.note ? " · " + b.note : ""), "")),
+    "END:VCALENDAR",
+  ];
+  return new Response(lines.map(icsFold).join("\r\n") + "\r\n", {
+    headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": 'inline; filename="agenda-gascu.ics"', "cache-control": "no-store", "x-robots-tag": "noindex" },
+  });
+}
+
 // ---- carduri de fidelitate ----
-const phoneKey = (p) => String(p || "").replace(/\D/g, "").slice(-9);
+const phoneKey =(p) => String(p || "").replace(/\D/g, "").slice(-9);
 async function cardView(db, row) {
   const cfg = await getConfig(db);
   const wheel = await getWheel(db);
@@ -862,6 +905,11 @@ async function admin(req, env, url) {
     await db.prepare("DELETE FROM blocks WHERE id = ?").bind(String(b.id || "")).run();
     return json({ ok: true });
   }
+  if (p === "/calfeed" && req.method === "GET") return json({ key: await calKey(db) });
+  if (p === "/calfeed/reset" && req.method === "POST") {
+    await setSetting(db, "cal_key", rid(32));
+    return json({ key: await calKey(db) });
+  }
   if (p === "/config" && req.method === "GET") return json(await getConfig(db));
   if (p === "/special" && req.method === "GET") return json({ list: await getSpecial(db) });
   if (p === "/wheel" && req.method === "GET") return json(await getWheel(db));
@@ -1007,6 +1055,7 @@ export default {
       if (url.pathname === "/api/cancel" && req.method === "POST") return await cancelByClient(req, env, ctx);
       if (url.pathname === "/api/mine" && req.method === "POST") return await clientStatus(req, env);
       if (url.pathname === "/api/ics" && req.method === "GET") return await ics(req, env, url);
+      if (url.pathname === "/api/agenda.ics" && req.method === "GET") return await agendaIcs(env, url);
       if (url.pathname === "/api/card" && req.method === "GET") return await publicCard(env, url);
       if (url.pathname === "/api/card/spin" && req.method === "POST") {
         const b = await body(req);
