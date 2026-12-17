@@ -37,6 +37,32 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS blocks (id TEXT PRIMARY KEY, day TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL, note TEXT)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, label TEXT, created TEXT NOT NULL)`,
+  // magazin: produse de styling (rezervi online, plătești la frizerie când le ridici)
+  `CREATE TABLE IF NOT EXISTS products (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_en TEXT, brand TEXT, descr TEXT, descr_en TEXT, price INTEGER NOT NULL, stock INTEGER, img TEXT, img_v TEXT, pic TEXT, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, updated TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, k TEXT NOT NULL, code TEXT NOT NULL, items TEXT NOT NULL, total INTEGER NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, note TEXT, lang TEXT, status TEXT NOT NULL, created TEXT NOT NULL, updated TEXT)`,
+  `CREATE INDEX IF NOT EXISTS orders_status ON orders(status, created)`,
+];
+
+// produsele de la început (pozele sunt în public/produse/)
+const SHOP_SEED = [
+  { id: "agiva-dust-strong", brand: "Agiva", name: "Pudră de păr Strong", nameEn: "Hair powder Strong", price: 35, stock: 2,
+    descr: "Styling Dust, fixare puternică (2). Volum și aspect mat, fără luciu.", descrEn: "Styling Dust, strong hold (2). Volume and a matte finish, zero shine." },
+  { id: "agiva-dust-flexible", brand: "Agiva", name: "Pudră de păr Flexible", nameEn: "Hair powder Flexible", price: 35, stock: 1,
+    descr: "Styling Dust, fixare flexibilă (1). Volum și aspect mat, fără luciu.", descrEn: "Styling Dust, flexible hold (1). Volume and a matte finish, zero shine." },
+  { id: "bandido-sea-salt", brand: "Bandido", name: "Spray cu sare de mare", nameEn: "Sea salt spray", price: 45, stock: 2,
+    descr: "Sea Salt Spray. Textură și volum, look de plajă.", descrEn: "Sea Salt Spray. Texture and volume for a beach look." },
+  { id: "nishman-sea-salt-01", brand: "Nishman", name: "Sea Salt Spray 01", nameEn: "Sea Salt Spray 01", price: 45, stock: 2,
+    descr: "Spray texturizant cu sare de mare, keratină și aloe vera. 200 ml.", descrEn: "Texturizing sea salt spray with keratin and aloe vera. 200 ml." },
+  { id: "nishman-sea-salt-02", brand: "Nishman", name: "Sea Salt Spray 02", nameEn: "Sea Salt Spray 02", price: 45, stock: 2,
+    descr: "Spray texturizant cu sare de mare, alge și aloe vera. Volum, pentru orice tip de păr. 200 ml.", descrEn: "Texturizing sea salt spray with kelp and aloe vera. Volume, for all hair types. 200 ml." },
+  { id: "bandido-rome", brand: "Bandido", name: "After shave Rome", nameEn: "After shave Rome", price: 40, stock: 1,
+    descr: "Colonie after shave nr. 10 · 150 ml", descrEn: "After shave cologne no. 10 · 150 ml" },
+  { id: "bandido-paris", brand: "Bandido", name: "After shave Paris", nameEn: "After shave Paris", price: 40, stock: 1,
+    descr: "Colonie after shave nr. 11 · 150 ml", descrEn: "After shave cologne no. 11 · 150 ml" },
+  { id: "bandido-babylon", brand: "Bandido", name: "After shave Babylon", nameEn: "After shave Babylon", price: 40, stock: 1,
+    descr: "Colonie after shave nr. 8 · 150 ml", descrEn: "After shave cologne no. 8 · 150 ml" },
+  { id: "bandido-moscow", brand: "Bandido", name: "After shave Moscow", nameEn: "After shave Moscow", price: 60, stock: 1,
+    descr: "Colonie after shave nr. 6 · 350 ml", descrEn: "After shave cologne no. 6 · 350 ml" },
 ];
 
 let schemaReady = false;
@@ -44,7 +70,7 @@ async function ensureSchema(db) {
   if (schemaReady) return;
   await db.batch(SCHEMA.map((s) => db.prepare(s)));
   // coloane adăugate după prima versiune (conturi clienți, beta)
-  for (const sql of ["ALTER TABLE cards ADD COLUMN pin TEXT", "ALTER TABLE cards ADD COLUMN fails INTEGER NOT NULL DEFAULT 0", "ALTER TABLE cards ADD COLUMN locked_until TEXT", "ALTER TABLE cards ADD COLUMN lang TEXT", "ALTER TABLE bookings ADD COLUMN lang TEXT", "ALTER TABLE cards ADD COLUMN wheel_cycle INTEGER"]) {
+  for (const sql of ["ALTER TABLE cards ADD COLUMN pin TEXT", "ALTER TABLE cards ADD COLUMN fails INTEGER NOT NULL DEFAULT 0", "ALTER TABLE cards ADD COLUMN locked_until TEXT", "ALTER TABLE cards ADD COLUMN lang TEXT", "ALTER TABLE bookings ADD COLUMN lang TEXT", "ALTER TABLE cards ADD COLUMN wheel_cycle INTEGER", "ALTER TABLE products ADD COLUMN pic TEXT"]) {
     try { await db.prepare(sql).run(); } catch (e) { /* coloana există deja */ }
   }
   await db.prepare("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, card_id TEXT NOT NULL, created TEXT NOT NULL)").run();
@@ -53,6 +79,13 @@ async function ensureSchema(db) {
     const c = (await getSetting(db, "config", null)) || {};
     if (!c.bookUntil || c.bookUntil < "2026-12-31") await setSetting(db, "config", { ...c, bookUntil: "2026-12-31" });
     await setSetting(db, "cfg_until_2026_12_31", true);
+  }
+  // produsele pe care le are frizerul acum (o singură dată; după asta le schimbă el din agendă)
+  if (!(await getSetting(db, "shop_seed_1", null))) {
+    const now = new Date().toISOString();
+    await db.batch(SHOP_SEED.map((x, i) => db.prepare("INSERT OR IGNORE INTO products (id, name, name_en, brand, descr, descr_en, price, stock, pic, active, sort, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)")
+      .bind(x.id, x.name, x.nameEn, x.brand, x.descr, x.descrEn, x.price, x.stock, `/produse/${x.id}.jpg`, i + 1, now, now)));
+    await setSetting(db, "shop_seed_1", true);
   }
   schemaReady = true;
 }
@@ -261,9 +294,9 @@ async function pushAll(env, db, msg, origin) {
   }));
   return sent;
 }
-async function notify(env, db, title, body, origin) {
+async function notify(env, db, title, body, origin, url = "/admin") {
   await Promise.all([
-    pushAll(env, db, { title, body, url: "/admin" }, origin).catch((e) => console.error(e)),
+    pushAll(env, db, { title, body, url }, origin).catch((e) => console.error(e)),
     telegram(env, db, title + "\n" + body).catch(() => {}),
   ]);
 }
@@ -798,6 +831,180 @@ async function adminVouchers(req, env, p, url) {
   return json(out(await one(v.id)));
 }
 
+// ---- magazin: produse de styling ----
+// Clientul rezervă online, iar produsele îl așteaptă la frizerie; plătește când le ridică (fără plăți online).
+// Stocul se scade la rezervare și revine dacă se anulează comanda. Stoc gol (NULL) = nelimitat.
+const SHOP_MAX_QTY = 5, SHOP_MAX_LINES = 10;
+const IMG_MAX = 1_400_000; // ~1 MB de poză (base64)
+const orderCode = () => { const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = crypto.getRandomValues(new Uint8Array(4)); return Array.from(r, (b) => a[b % a.length]).join(""); };
+// poza pusă din agendă (în baza de date) are prioritate; altfel poza de început din public/produse/
+const imgUrl = (p) => (p.img_v ? `/api/shop/img?id=${encodeURIComponent(p.id)}&v=${encodeURIComponent(p.img_v)}` : p.pic || "");
+function productPublic(p) {
+  return { id: p.id, name: p.name, nameEn: p.name_en || "", brand: p.brand || "", descr: p.descr || "", descrEn: p.descr_en || "", price: p.price,
+    stock: p.stock === null || p.stock === undefined ? null : Math.max(0, p.stock), img: imgUrl(p) };
+}
+const PRODUCT_COLS = "id, name, name_en, brand, descr, descr_en, price, stock, img_v, pic, active, sort, created, updated"; // fără poză (e mare)
+async function shopList(db, all) {
+  return (await db.prepare(`SELECT ${PRODUCT_COLS} FROM products ${all ? "" : "WHERE active = 1"} ORDER BY sort, created`).all()).results;
+}
+function orderPublic(o) {
+  let items = []; try { items = JSON.parse(o.items); } catch (e) {}
+  return { id: o.id, code: o.code, items, total: o.total, status: o.status, created: o.created, updated: o.updated || "" };
+}
+// poza vine din agendă ca data URL (JPEG/WEBP/PNG micșorat în telefon); verificăm că e chiar o imagine
+function parseImg(s) {
+  const m = /^data:image\/(jpeg|webp|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(s || ""));
+  if (!m || m[2].length > IMG_MAX) return null;
+  let bin; try { bin = atob(m[2].slice(0, 24)); } catch (e) { return null; }
+  const b = Array.from(bin, (c) => c.charCodeAt(0));
+  const ok = m[1] === "jpeg" ? b[0] === 0xff && b[1] === 0xd8 : m[1] === "png" ? b[0] === 0x89 && b[1] === 0x50 : bin.slice(0, 4) === "RIFF" && bin.slice(8, 12) === "WEBP";
+  return ok ? m[1] + ";" + m[2] : null;
+}
+async function shopImage(env, url) {
+  const row = await env.DB.prepare("SELECT img FROM products WHERE id = ?").bind(url.searchParams.get("id") || "").first();
+  if (!row || !row.img) return new Response("", { status: 404 });
+  const [type, b64] = row.img.split(";");
+  const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  return new Response(bin, { headers: { "content-type": "image/" + type, "cache-control": "public, max-age=31536000, immutable" } });
+}
+async function restock(db, items) {
+  const st = items.filter((x) => x.id && x.qty > 0).map((x) => db.prepare("UPDATE products SET stock = stock + ? WHERE id = ? AND stock IS NOT NULL").bind(x.qty, x.id));
+  if (st.length) await db.batch(st);
+}
+async function placeOrder(req, env, ctx) {
+  const db = env.DB, b = await body(req);
+  const lang = b.lang === "en" ? "en" : "ro";
+  const name = clean(b.name, 60), phone = clean(b.phone, 20), note = clean(b.note, 200);
+  if (name.length < 2) return err("Scrie-ți numele.");
+  if (phone.replace(/\D/g, "").length < 9) return err("Scrie un număr de telefon valid.");
+  const want = new Map();
+  for (const x of Array.isArray(b.items) ? b.items : []) {
+    const id = String(x && x.id || ""), q = Math.round(Number(x && x.qty) || 0);
+    if (id && q > 0) want.set(id, Math.min(SHOP_MAX_QTY, (want.get(id) || 0) + q));
+  }
+  if (!want.size) return err("Coșul e gol.");
+  if (want.size > SHOP_MAX_LINES) return err("Prea multe produse într-o comandă.");
+  const open = await db.prepare("SELECT COUNT(*) AS n FROM orders WHERE status IN ('new','ready') AND replace(replace(replace(phone,' ',''),'-',''),'+','') LIKE ?").bind("%" + phone.replace(/\D/g, "").slice(-9)).first();
+  if (open && open.n >= 3) return err("Ai deja 3 comenzi care te așteaptă. Ridică-le sau sună-l pe Gașcu.", 429);
+  const ids = [...want.keys()];
+  const rows = (await db.prepare(`SELECT ${PRODUCT_COLS} FROM products WHERE active = 1 AND id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()).results;
+  if (rows.length !== ids.length) return err("Un produs din coș nu mai e disponibil. Reîncarcă pagina.", 409);
+  const items = rows.map((p) => ({ id: p.id, name: p.name, nameEn: p.name_en || "", brand: p.brand || "", price: p.price, qty: want.get(p.id) }));
+  // rezervăm stocul: fiecare scădere reușește doar dacă mai e destul; dacă una nu reușește, le punem pe celelalte la loc
+  const limited = items.filter((x) => rows.find((p) => p.id === x.id).stock !== null);
+  if (limited.length) {
+    const res = await db.batch(limited.map((x) => db.prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?").bind(x.qty, x.id, x.qty)));
+    const failed = limited.filter((x, i) => !res[i].meta.changes);
+    if (failed.length) {
+      await restock(db, limited.filter((x, i) => res[i].meta.changes));
+      const f = failed[0], left = Math.max(0, rows.find((p) => p.id === f.id).stock);
+      return err(left ? `Din „${f.name}” mai sunt doar ${left} bucăți.` : `„${f.name}” s-a epuizat între timp.`, 409);
+    }
+  }
+  const total = items.reduce((a, x) => a + x.price * x.qty, 0);
+  const id = rid(12), k = rid(16), code = orderCode(), now = new Date().toISOString();
+  await db.prepare("INSERT INTO orders (id, k, code, items, total, name, phone, note, lang, status, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)")
+    .bind(id, k, code, JSON.stringify(items), total, name, phone, note, lang, now).run();
+  const lines = items.map((x) => `${x.qty}× ${x.brand ? x.brand + " " : ""}${x.name} (${x.price * x.qty} lei)`).join("\n");
+  ctx.waitUntil(notify(env, db, `🛍️ Comandă produse #${code}`, `${name} · ${phone}\n${lines}\nTotal: ${total} lei · plătește la ridicare${note ? "\nNotă: " + note : ""}`, new URL(req.url).origin, "/admin?tab=produse"));
+  return json({ ...orderPublic({ id, code, items: JSON.stringify(items), total, status: "new", created: now }), k });
+}
+async function publicShop(req, env, url, ctx) {
+  const db = env.DB;
+  if (url.pathname === "/api/shop" && req.method === "GET") {
+    const cfg = await getConfig(db);
+    return json({ products: (await shopList(db, false)).map(productPublic), phone: cfg.phone, address: cfg.address });
+  }
+  if (url.pathname === "/api/shop/img" && req.method === "GET") return await shopImage(env, url);
+  if (url.pathname === "/api/shop/order" && req.method === "POST") return await placeOrder(req, env, ctx);
+  // comenzile mele: clientul trimite [{id,k}] salvate în telefon
+  if (url.pathname === "/api/shop/mine" && req.method === "POST") {
+    const b = await body(req), out = [];
+    for (const x of (Array.isArray(b.items) ? b.items : []).slice(0, 20)) {
+      const o = await db.prepare("SELECT * FROM orders WHERE id = ?").bind(String(x && x.id || "")).first();
+      if (o && (await safeEqual(String(x.k || ""), o.k))) out.push(orderPublic(o));
+    }
+    return json({ orders: out });
+  }
+  if (url.pathname === "/api/shop/cancel" && req.method === "POST") {
+    const b = await body(req);
+    const o = await db.prepare("SELECT * FROM orders WHERE id = ?").bind(String(b.id || "")).first();
+    if (!o || !(await safeEqual(String(b.k || ""), o.k))) return err("Comanda nu a fost găsită.", 404);
+    if (o.status !== "new" && o.status !== "ready") return err("Comanda nu mai poate fi anulată.", 409);
+    const r = await db.prepare("UPDATE orders SET status = 'cancelled', updated = ? WHERE id = ? AND status IN ('new','ready')").bind(new Date().toISOString(), o.id).run();
+    if (r.meta.changes) {
+      await restock(db, JSON.parse(o.items));
+      ctx.waitUntil(notify(env, db, `❌ Comandă anulată #${o.code}`, `${o.name} · ${o.phone} a anulat comanda de produse (${o.total} lei).`, url.origin, "/admin?tab=produse"));
+    }
+    return json(orderPublic(await db.prepare("SELECT * FROM orders WHERE id = ?").bind(o.id).first()));
+  }
+  return err("Nu există.", 404);
+}
+async function adminShop(req, env, p, url) {
+  const db = env.DB;
+  const out = (x) => ({ ...productPublic(x), active: !!x.active, sort: x.sort });
+  if (p === "/products" && req.method === "GET") return json({ products: (await shopList(db, true)).map(out) });
+  if (p === "/products/save" && req.method === "POST") {
+    const b = await body(req);
+    const name = clean(b.name, 60);
+    if (name.length < 2) return err("Scrie numele produsului.");
+    const price = Math.round(Number(b.price));
+    if (!(price >= 1 && price <= 5000)) return err("Prețul trebuie să fie între 1 și 5000 lei.");
+    const stockRaw = String(b.stock ?? "").trim();
+    const stock = stockRaw === "" ? null : Math.round(Number(stockRaw));
+    if (stock !== null && !(stock >= 0 && stock <= 9999)) return err("Stocul nu e valid (lasă gol dacă nu vrei să-l numeri).");
+    const now = new Date().toISOString();
+    let img;                                   // undefined = rămâne poza veche; null = fără poză
+    if (b.img === null || b.img === "") img = null;
+    else if (b.img !== undefined) { img = parseImg(b.img); if (!img) return err("Poza nu a putut fi citită. Încearcă altă poză (JPG sau PNG)."); }
+    const f = [name, clean(b.nameEn, 60), clean(b.brand, 40), clean(b.descr, 220), clean(b.descrEn, 220), price, stock, b.active === false ? 0 : 1];
+    let id = String(b.id || "");
+    if (id) {
+      const cur = await db.prepare("SELECT id FROM products WHERE id = ?").bind(id).first();
+      if (!cur) return err("Produsul nu a fost găsit.", 404);
+      await db.prepare("UPDATE products SET name = ?, name_en = ?, brand = ?, descr = ?, descr_en = ?, price = ?, stock = ?, active = ?, updated = ? WHERE id = ?").bind(...f, now, id).run();
+    } else {
+      id = rid(10);
+      const last = await db.prepare("SELECT COALESCE(MAX(sort), 0) AS m FROM products").first();
+      await db.prepare("INSERT INTO products (id, name, name_en, brand, descr, descr_en, price, stock, active, sort, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, ...f, (last ? last.m : 0) + 1, now, now).run();
+    }
+    if (img !== undefined) await db.prepare("UPDATE products SET img = ?, img_v = ?, pic = CASE WHEN ? IS NULL THEN NULL ELSE pic END WHERE id = ?").bind(img, img ? rid(6) : null, img, id).run();
+    return json(out(await db.prepare(`SELECT ${PRODUCT_COLS} FROM products WHERE id = ?`).bind(id).first()));
+  }
+  if (p === "/products/delete" && req.method === "POST") {
+    const b = await body(req);
+    await db.prepare("DELETE FROM products WHERE id = ?").bind(String(b.id || "")).run();
+    return json({ ok: true });
+  }
+  if (p === "/products/order" && req.method === "POST") {
+    const b = await body(req);
+    const ids = (Array.isArray(b.ids) ? b.ids : []).slice(0, 200).map(String);
+    if (ids.length) await db.batch(ids.map((id, i) => db.prepare("UPDATE products SET sort = ? WHERE id = ?").bind(i + 1, id)));
+    return json({ ok: true });
+  }
+  if (p === "/orders" && req.method === "GET") {
+    const all = url.searchParams.get("all") === "1";
+    const rows = (await db.prepare(`SELECT * FROM orders ${all ? "" : "WHERE status IN ('new','ready')"} ORDER BY CASE status WHEN 'new' THEN 0 WHEN 'ready' THEN 1 ELSE 2 END, created DESC LIMIT 200`).all()).results;
+    const n = await db.prepare("SELECT COUNT(*) AS n FROM orders WHERE status = 'new'").first();
+    return json({ orders: rows.map((o) => ({ ...orderPublic(o), name: o.name, phone: o.phone, note: o.note || "", lang: o.lang || "ro" })), fresh: n ? n.n : 0 });
+  }
+  if (p === "/orders/status" && req.method === "POST") {
+    const b = await body(req);
+    const to = String(b.status || "");
+    if (!["new", "ready", "done", "cancelled"].includes(to)) return err("Stare necunoscută.");
+    const o = await db.prepare("SELECT * FROM orders WHERE id = ?").bind(String(b.id || "")).first();
+    if (!o) return err("Comanda nu a fost găsită.", 404);
+    if (o.status === "cancelled" && to !== "cancelled") return err("Comanda e anulată. Fă una nouă dacă e nevoie.", 409);
+    if (o.status !== to) {
+      await db.prepare("UPDATE orders SET status = ?, updated = ? WHERE id = ?").bind(to, new Date().toISOString(), o.id).run();
+      if (to === "cancelled") await restock(db, JSON.parse(o.items));
+    }
+    const r = await db.prepare("SELECT * FROM orders WHERE id = ?").bind(o.id).first();
+    return json({ ...orderPublic(r), name: r.name, phone: r.phone, note: r.note || "", lang: r.lang || "ro" });
+  }
+  return null;
+}
+
 // ---- admin ----
 async function admin(req, env, url) {
   const db = env.DB;
@@ -805,6 +1012,7 @@ async function admin(req, env, url) {
   if (p === "/login") return json({ ok: true });
   if (p.startsWith("/cards") || p === "/clients") { const r = await adminCards(req, env, p, url); if (r) return r; }
   if (p.startsWith("/vouchers")) return await adminVouchers(req, env, p, url);
+  if (p.startsWith("/products") || p.startsWith("/orders")) { const r = await adminShop(req, env, p, url); if (r) return r; }
   if (p === "/voucher-cfg" && req.method === "GET") return json(await getVoucherCfg(db));
   if (p === "/voucher-cfg" && req.method === "POST") {
     const b = await body(req);
@@ -1018,6 +1226,7 @@ export default {
       }
       if (url.pathname.startsWith("/api/account/")) return await account(req, env, url, ctx);
       if (url.pathname === "/api/voucher") return await publicVoucher(req, env, url, ctx);
+      if (url.pathname === "/api/shop" || url.pathname.startsWith("/api/shop/")) return await publicShop(req, env, url, ctx);
       if (url.pathname === "/api/setup" && req.method === "GET") return json({ needed: await setupNeeded(env) });
       if (url.pathname === "/api/setup" && req.method === "POST") {
         if (!(await setupNeeded(env))) return err("Parola e deja setată.", 409);

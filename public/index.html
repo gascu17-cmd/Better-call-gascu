@@ -49,7 +49,7 @@
 .gmini .gf{font-size:15px;opacity:.9}
 @media(max-width:760px){.gwrap{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.snow{display:none}.lights i{animation:none}}
-#roata{background:radial-gradient(circle at 25% 50%,#3a1424,var(--bg) 65%)}
+#roata{background:radial-gradient(circle at 25% 50%,#3a1424,var(--bg) 65%);overflow-x:clip}
 .rwrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,60px);align-items:center}
 .rwheel{position:relative;width:min(400px,84vw);aspect-ratio:1;margin:14px auto}
 .wspin{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 7px var(--gold),0 0 50px rgba(255,45,138,.55);transition:transform 5.2s cubic-bezier(.12,.8,.12,1)}
@@ -206,6 +206,47 @@ tr.today td{font-weight:700;color:var(--pink)}
 .note{font-size:13px;color:var(--mut)}
 footer{background:#0a0306;border-top:2px solid var(--pink)}
 footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+/* magazin: produse de styling */
+#produse{background:radial-gradient(circle at 85% 15%,#2c0d1d,var(--bg) 60%)}
+.plead{font-size:19px;color:var(--soft);margin:-8px 0 24px;max-width:36em}
+.prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15em),1fr));gap:16px}
+.prod{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;transition:transform .15s,border-color .15s}
+.prod:hover{transform:translateY(-3px);border-color:#5a2840}
+.prod.soldout .pimg{filter:grayscale(.8);opacity:.6}
+.pimg{position:relative;aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,#4a1830,#1c0a14 72%)}
+.pimg img{width:100%;height:100%;object-fit:contain;display:block}
+.pimg.ph{background:#fff}
+.pimg .ph0{font-size:72px;filter:drop-shadow(0 0 18px rgba(255,45,138,.55))}
+.pbadge{position:absolute;top:10px;left:10px;background:var(--gold);color:#2a1a00;font:700 12px "Work Sans",sans-serif;border-radius:8px;padding:4px 8px}
+.pbadge.out{background:#12060c;color:var(--mut);border:1px solid var(--line)}
+.pbody{display:flex;flex-direction:column;gap:3px;padding:14px 16px 16px;flex:1}
+.pbr{font:700 12px "Work Sans",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--pink2)}
+.pn{font-weight:700;font-size:18px;line-height:1.25}
+.pd{color:var(--mut);font-size:14px}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:12px}
+.pp{font:28px Anton,sans-serif;color:var(--pink);white-space:nowrap}
+.qty{display:inline-flex;align-items:center;border:2px solid var(--pink);border-radius:999px;background:var(--bg)}
+.qty button{width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:var(--ink);font:700 20px "Work Sans",sans-serif;cursor:pointer;line-height:1}
+.qty button:disabled{opacity:.3;cursor:not-allowed}
+.qty b{min-width:22px;text-align:center}
+.cartbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:35;display:flex;align-items:center;gap:14px;padding:7px 7px 7px 20px;border-radius:999px;background:var(--bg2);border:2px solid var(--pink);box-shadow:0 10px 40px rgba(0,0,0,.55),0 0 26px rgba(255,45,138,.45);width:max-content;max-width:calc(100% - 32px);cursor:pointer;color:var(--ink);font:16px "Work Sans",sans-serif}
+.cartbar .btn{min-height:42px}
+body.hascart{padding-bottom:84px}
+.cartl{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px}
+.cartl li{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:8px 10px}
+.cartl .ci{width:52px;height:52px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,#4a1830,#1c0a14 72%);font-size:26px}
+.cartl .ci img{width:100%;height:100%;object-fit:contain}
+.cartl .ci.ph{background:#fff}
+.cartl .cn{font-weight:700;line-height:1.25}
+.cartl .cn small{display:block;color:var(--mut);font-weight:500}
+.ctot{display:flex;justify-content:space-between;align-items:baseline;margin:12px 2px 14px;font-weight:700}
+.ctot b{font:30px Anton,sans-serif;color:var(--pink)}
+.ocode{margin:14px 0 18px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#ff2d8a,#b3125d);color:#fff;text-align:center}
+.ocode b{display:block;font:44px Anton,sans-serif;letter-spacing:.08em}
+.ost{font-size:14px;font-weight:700}
+@media(max-width:560px){.prods{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.prod{border-radius:18px}.pbody{padding:10px 12px 12px}.pbr{font-size:11px}.pn{font-size:15px}
+ .pd{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.pbadge{top:8px;left:8px;font-size:11px;padding:3px 6px}
+ .prow{flex-direction:column;align-items:stretch;gap:8px;padding-top:10px}.pp{font-size:24px}.prow .btn{width:100%}.prow .qty{justify-content:space-between}.pimg .ph0{font-size:52px}}
 @media(prefers-reduced-motion:reduce){.bigbadge,.ticker div,.pole,h1 span{animation:none}}
 @media(max-width:860px){.board{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.hero,.cols{grid-template-columns:minmax(0,1fr)}nav .links{gap:12px;font-size:14px}}
@@ -216,7 +257,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 <header class="top band" style="padding-block:0"><div class="wrap">
 <nav>
  <a class="logo" href="#acasa"><img src="logo.jpg" alt="">Better Call Gașcu</a>
- <div class="links"><a href="#servicii" data-i18n>Prețuri</a><a href="#book" data-i18n>Programare</a><a href="/voucher" id="vLink" style="color:var(--gold)" data-i18n>🎁 Voucher</a><a href="#contact">Contact</a><a id="myCard" href="/card" hidden style="color:var(--pink)" data-i18n>Cardul meu</a><a id="acctLink" href="#cont">Intră în cont</a><button type="button" id="langBtn" class="langbtn" aria-label="Schimbă limba">EN</button></div>
+ <div class="links"><a href="#servicii" data-i18n>Prețuri</a><a href="#book" data-i18n>Programare</a><a href="#produse" id="pLink" hidden data-i18n>🧴 Produse</a><a href="/voucher" id="vLink" style="color:var(--gold)" data-i18n>🎁 Voucher</a><a href="#contact">Contact</a><a id="myCard" href="/card" hidden style="color:var(--pink)" data-i18n>Cardul meu</a><a id="acctLink" href="#cont">Intră în cont</a><button type="button" id="langBtn" class="langbtn" aria-label="Schimbă limba">EN</button></div>
 </nav>
 </div></header>
 
@@ -337,6 +378,17 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
  </div>
  </div></section>
 
+<section class="band" id="produse" hidden><div class="wrap">
+ <h2 data-i18n>Produse de styling</h2>
+ <p class="plead" data-i18n>Pudră pentru volum, spray cu sare de mare și after shave, ca să-ți ții freza ca la ieșirea din frizerie. Le rezervi aici, te așteaptă la frizerie și plătești când le ridici.</p>
+ <div class="prods" id="prodList"></div>
+ <div class="panel" id="ordBox" style="margin-top:22px" hidden>
+  <p class="step" data-i18n>Comenzile tale</p>
+  <ul class="mine" id="ordList"></ul>
+  <div class="msg" id="ordMsg" role="status"></div>
+ </div>
+</div></section>
+
 <section class="band" id="contact"><div class="wrap cols">
  <div>
   <h2 data-i18n>Program</h2>
@@ -397,6 +449,34 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
  </div>
 </div>
 
+<div class="cartbar" id="cartBar" role="button" tabindex="0" hidden><span id="cartTxt"></span><span class="btn small" data-i18n>Rezervă</span></div>
+
+<div class="amodal" id="cartModal" hidden>
+ <div class="asheet" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+  <button class="ax" id="cartClose" aria-label="Închide">✕</button>
+  <div id="cartForm">
+   <h2 id="cartTitle" style="font-size:34px;margin:0 0 14px" data-i18n>Coșul tău</h2>
+   <ul class="cartl" id="cartList"></ul>
+   <div class="ctot"><span data-i18n>Total</span><b id="cartTotal">0 lei</b></div>
+   <p class="specnote" data-i18n>💈 Nu plătești acum. Produsele te așteaptă la frizerie și plătești când le ridici.</p>
+   <form id="cartF" novalidate>
+    <label for="cName" data-i18n>Nume</label><input id="cName" autocomplete="name" maxlength="60">
+    <label for="cPhone" data-i18n>Telefon</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20">
+    <label for="cNote" data-i18n>Mesaj pentru Gașcu <span class="opt">opțional</span></label><input id="cNote" maxlength="200">
+    <button class="btn" id="cartSend" style="width:100%;margin-top:16px" data-i18n>Rezervă produsele</button>
+    <div class="msg" id="cartMsg" role="status"></div>
+   </form>
+  </div>
+  <div id="cartDone" hidden>
+   <p class="disp" style="font-size:40px;margin:0 0 8px" data-i18n>✅ Rezervat!</p>
+   <p style="margin:0" id="cartDoneTxt"></p>
+   <div class="ocode"><span data-i18n>Codul comenzii</span><b id="cartCode"></b></div>
+   <p class="note" style="margin:0 0 16px" data-i18n>Vezi oricând dacă e gata la „Comenzile tale”, în secțiunea Produse.</p>
+   <button class="btn" type="button" id="cartOk" style="width:100%" data-i18n>Super</button>
+  </div>
+ </div>
+</div>
+
 <footer class="band" style="padding-block:28px"><div class="wrap"><span class="disp" style="font-size:24px;color:var(--pink)">Better Call Gașcu</span><span class="note"><span data-hours>Luni – Sâmbătă, 13:00 – 19:00</span> · <span data-phone>0747 754 936</span></span></div></footer>
 
 <script>
@@ -444,7 +524,13 @@ const EN={
 "Am cont":"Log in","Cont nou":"New account","Intră":"Log in","Ai uitat PIN-ul? Spune-i lui Gașcu și ți-l resetează.":"Forgot your PIN? Ask Gașcu to reset it.",
 "Alege un PIN de 4 cifre":"Choose a 4-digit PIN","Salut,":"Hi,","Card de fidelitate":"Loyalty card","🎁 Voucher":"🎁 Gift card","🎄 Sărbători fericite!":"🎄 Happy holidays!","Cadoul perfect de Crăciun":"The perfect Christmas gift","Voucher cadou":"Gift voucher",
 "Fă-i cuiva cadou un tuns, un pachet VIP sau o sumă. Îl comanzi aici, plătești la frizerie, iar voucherul ajunge la el pe WhatsApp.":"Give someone a haircut, a VIP package or an amount. Order it here, pay at the barbershop, and the voucher reaches them on WhatsApp.",
-"🎁 Fă un voucher cadou":"🎁 Make a gift voucher","Crăciun fericit!":"Merry Christmas!","Mega tuns":"Mega cut","Pentru: Mihai · De la: Andrei":"For: Mike · From: Andrew","Roata norocului":"Wheel of fortune","La 5 tunsuri învârți roata și câștigi un premiu. La 10 tunsuri, tunsul e gratis.":"After 5 haircuts you spin the wheel and win a prize. After 10, your haircut is free.","Ieși din cont":"Log out"};
+"🎁 Fă un voucher cadou":"🎁 Make a gift voucher","Crăciun fericit!":"Merry Christmas!","Mega tuns":"Mega cut","Pentru: Mihai · De la: Andrei":"For: Mike · From: Andrew","Roata norocului":"Wheel of fortune","La 5 tunsuri învârți roata și câștigi un premiu. La 10 tunsuri, tunsul e gratis.":"After 5 haircuts you spin the wheel and win a prize. After 10, your haircut is free.","Ieși din cont":"Log out",
+"🧴 Produse":"🧴 Products","Produse de styling":"Styling products",
+"Pudră pentru volum, spray cu sare de mare și after shave, ca să-ți ții freza ca la ieșirea din frizerie. Le rezervi aici, te așteaptă la frizerie și plătești când le ridici.":"Volume powder, sea salt spray and after shave to keep your hair looking fresh out of the barber's chair. Reserve them here, they wait for you at the barbershop and you pay when you pick them up.",
+"Comenzile tale":"Your orders","Rezervă":"Reserve","Coșul tău":"Your cart","Total":"Total",
+"💈 Nu plătești acum. Produsele te așteaptă la frizerie și plătești când le ridici.":"💈 You don't pay now. The products wait for you at the barbershop and you pay when you pick them up.",
+'Mesaj pentru Gașcu <span class="opt">opțional</span>':'Message for Gașcu <span class="opt">optional</span>',"Rezervă produsele":"Reserve products","✅ Rezervat!":"✅ Reserved!","Codul comenzii":"Order code",
+"Vezi oricând dacă e gata la „Comenzile tale”, în secțiunea Produse.":"Check anytime if it's ready under “Your orders”, in the Products section.","Super":"Great"};
 const ERR_EN=[["Serviciul nu există.","This service doesn't exist."],["Scrie-ți numele.","Please enter your name."],["Scrie un număr de telefon valid.","Please enter a valid phone number."],
 ["Ziua sau ora nu sunt valide.","Invalid day or time."],["În ziua aceasta e închis.","Closed on this day."],["Ora nu e în program.","This time is outside opening hours."],["Ora a trecut deja.","This time has already passed."],
 [/^Poți programa doar în următoarele (\d+) zile\.$/,"You can only book within the next $1 days."],[/^Poți programa până pe ([\d.]+)\.$/,"You can book up to $1."],["Ai deja 3 programări active. Sună-mă pentru mai multe.","You already have 3 active bookings. Call me for more."],
@@ -454,13 +540,16 @@ const ERR_EN=[["Serviciul nu există.","This service doesn't exist."],["Scrie-ț
 ["Cardul nu a fost găsit.","Card not found."],["Cardul ăsta are deja cont. Intră cu PIN-ul pe site.","This card already has an account. Log in with your PIN on the website."],
 ["Nu există cont cu numărul ăsta. Fă-ți unul nou.","There's no account with this number. Create a new one."],[/^Prea multe încercări greșite\. Încearcă din nou peste (\d+) minute\.$/,"Too many wrong attempts. Try again in $1 minutes."],
 ["PIN greșit. Contul e blocat 15 minute.","Wrong PIN. The account is locked for 15 minutes."],["PIN greșit. Mai ai o singură încercare.","Wrong PIN. One attempt left."],[/^PIN greșit\. Mai ai (\d+) încercări\.$/,"Wrong PIN. $1 attempts left."],
-["Nu ești conectat.","You're not logged in."]];
+["Nu ești conectat.","You're not logged in."],
+["Coșul e gol.","Your cart is empty."],["Prea multe produse într-o comandă.","Too many products in one order."],["Ai deja 3 comenzi care te așteaptă. Ridică-le sau sună-l pe Gașcu.","You already have 3 orders waiting. Pick them up or call Gașcu."],
+["Un produs din coș nu mai e disponibil. Reîncarcă pagina.","A product in your cart is no longer available. Reload the page."],[/^Din „(.+)” mai sunt doar (\d+) bucăți\.$/,"Only $2 of “$1” left."],[/^„(.+)” s-a epuizat între timp\.$/,"“$1” just sold out."],
+["Comanda nu a fost găsită.","Order not found."],["Comanda nu mai poate fi anulată.","This order can no longer be cancelled."]];
 function trErr(m){if(L!=="en")return m;for(const [k,v] of ERR_EN){if(typeof k==="string"?m===k:k.test(m))return typeof k==="string"?v:m.replace(k,v)}return m}
 function applyStatic(){document.querySelectorAll("[data-i18n]").forEach(el=>{if(el.__ro===undefined)el.__ro=el.innerHTML.trim();const k=el.dataset.i18n||el.__ro;el.innerHTML=L==="en"&&EN[k]!==undefined?EN[k]:el.__ro});
  document.documentElement.lang=L==="en"?"en":"ro";$("langBtn").textContent=L==="en"?"RO":"EN";$("langBtn").setAttribute("aria-label",L==="en"?"Schimbă în română":"Switch to English");
- $("offerPin").setAttribute("aria-label",tr("PIN de 4 cifre","4-digit PIN"));$("acctClose").setAttribute("aria-label",tr("Închide","Close"))}
+ $("offerPin").setAttribute("aria-label",tr("PIN de 4 cifre","4-digit PIN"));$("acctClose").setAttribute("aria-label",tr("Închide","Close"));$("cartClose").setAttribute("aria-label",tr("Închide","Close"));$("cNote").placeholder=tr("ex. trec mâine după 17:00","e.g. I'll come by tomorrow after 5 pm")}
 function setLang(l){L=l==="en"?"en":"ro";try{localStorage.setItem("bcg_lang",L)}catch(e){}DN=L==="en"?DN_EN:DN_RO;MN=L==="en"?MN_EN:MN_RO;
- applyStatic();renderTick();renderAccount();if(st.cfg&&st.now){renderContact();all();rSig="";renderRoata()}$("langPick").hidden=true}
+ applyStatic();renderTick();renderAccount();renderShop();renderOrders();if(st.cfg&&st.now){renderContact();all();rSig="";renderRoata()}$("langPick").hidden=true}
 $("langPick").onclick=e=>{const b=e.target.closest("[data-lang]");if(b)setLang(b.dataset.lang)};
 $("langBtn").onclick=()=>setLang(L==="en"?"ro":"en");
 
@@ -627,6 +716,65 @@ async function spinHome(){if(rSpinning||!rCard)return;rSpinning=true;const btn=$
   el.addEventListener("transitionend",fin,{once:true});setTimeout(fin,6000)}
  catch(e){rSpinning=false;btn.disabled=false;btn.textContent=tr("🎡 Învârte roata","🎡 Spin the wheel")}}
 
+// ---------- produse de styling: rezervi online, plătești la frizerie ----------
+const pN=p=>L==="en"&&p.nameEn?p.nameEn:p.name, pD=p=>L==="en"&&p.descrEn?p.descrEn:p.descr;
+const lsJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"")??d}catch(e){return d}}, lsS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let prods=[],cart=lsJ("bcg_cart",{}),orders=[];
+if(!cart||typeof cart!=="object"||Array.isArray(cart))cart={};
+const maxQ=p=>p.stock===null?5:Math.min(5,p.stock);
+const cartLines=()=>prods.filter(p=>cart[p.id]>0).map(p=>({p,q:cart[p.id]}));
+const thumb=(p,cls)=>p.img?`<img src="${esc(p.img)}" alt="" loading="lazy">`:`<span class="${cls||""}" aria-hidden="true">🧴</span>`;
+function fixCart(){for(const id of Object.keys(cart)){const p=prods.find(x=>x.id===id);if(!p||maxQ(p)<=0)delete cart[id];else if(cart[id]>maxQ(p))cart[id]=maxQ(p)}lsS("bcg_cart",cart)}
+const openOrders=()=>orders.filter(o=>o.status==="new"||o.status==="ready");
+function shopVisible(){const show=prods.length>0||orders.length>0;$("produse").hidden=!show;$("pLink").hidden=!prods.length}
+function qtyCtl(p){const q=cart[p.id]||0,mx=maxQ(p);
+ if(mx<=0)return `<button class="btn small" type="button" disabled>${tr("Epuizat","Sold out")}</button>`;
+ if(!q)return `<button class="btn small" type="button" data-pp="${esc(p.id)}">${tr("Adaugă","Add")}</button>`;
+ return `<span class="qty"><button type="button" data-pm="${esc(p.id)}" aria-label="${tr("Mai puțin","Less")}">−</button><b>${q}</b><button type="button" data-pp="${esc(p.id)}" ${q>=mx?"disabled":""} aria-label="${tr("Încă unul","One more")}">+</button></span>`}
+function renderShop(){shopVisible();
+ $("prodList").innerHTML=prods.map(p=>{const mx=maxQ(p);
+  const badge=mx<=0?`<span class="pbadge out">${tr("Stoc epuizat","Sold out")}</span>`:p.stock!==null&&p.stock<=3?`<span class="pbadge">${p.stock===1?tr("Ultima bucată","Last one"):tr(`Ultimele ${p.stock} bucăți`,`Only ${p.stock} left`)}</span>`:"";
+  return `<article class="prod${mx<=0?" soldout":""}"><div class="pimg${p.img?" ph":""}">${thumb(p,"ph0")}${badge}</div><div class="pbody">${p.brand?`<span class="pbr">${esc(p.brand)}</span>`:""}<span class="pn">${esc(pN(p))}</span>${pD(p)?`<span class="pd">${esc(pD(p))}</span>`:""}<div class="prow"><span class="pp">${p.price} lei</span>${qtyCtl(p)}</div></div></article>`}).join("");
+ renderCart()}
+function renderCart(){const ls=cartLines(),n=ls.reduce((a,x)=>a+x.q,0),tot=ls.reduce((a,x)=>a+x.q*x.p.price,0),open=!$("cartModal").hidden;
+ $("cartBar").hidden=!n||open;document.body.classList.toggle("hascart",!!n);
+ $("cartTxt").innerHTML=`🛍️ <b>${n}</b> ${n===1?tr("produs","item"):tr("produse","items")} · <b>${tot} lei</b>`;
+ $("cartList").innerHTML=ls.length?ls.map(({p,q})=>`<li><span class="ci${p.img?" ph":""}">${thumb(p)}</span><span class="cn">${esc(pN(p))}<small>${p.brand?esc(p.brand)+" · ":""}${p.price} lei</small></span>${qtyCtl(p)}</li>`).join(""):`<li style="grid-template-columns:1fr"><span class="note">${tr("Coșul e gol. Alege produsele de pe pagină.","Your cart is empty. Pick products from the page.")}</span></li>`;
+ $("cartTotal").textContent=tot+" lei";$("cartSend").disabled=!n}
+function setQ(id,d){const p=prods.find(x=>x.id===id);if(!p)return;const q=Math.max(0,Math.min(maxQ(p),(cart[id]||0)+d));if(q)cart[id]=q;else delete cart[id];lsS("bcg_cart",cart);renderShop()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pp],[data-pm]");if(!b||b.disabled)return;setQ(b.dataset.pp||b.dataset.pm,b.dataset.pp?1:-1)});
+function openCart(){$("cartModal").hidden=false;$("cartForm").hidden=false;$("cartDone").hidden=true;say2("cartMsg","");
+ const me=acct||lsJ("bcg_me",{})||{};if(me.name&&!$("cName").value)$("cName").value=me.name;if(me.phone&&!$("cPhone").value)$("cPhone").value=me.phone;renderCart()}
+function closeCart(){$("cartModal").hidden=true;renderCart()}
+$("cartBar").onclick=openCart;$("cartBar").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openCart()}};
+$("cartClose").onclick=closeCart;$("cartOk").onclick=()=>{closeCart();if(openOrders().length)$("ordBox").scrollIntoView({behavior:"smooth",block:"center"})};
+$("cartModal").onclick=e=>{if(e.target===$("cartModal"))closeCart()};
+$("cartF").onsubmit=async e=>{e.preventDefault();const ls=cartLines();if(!ls.length)return;
+ const name=$("cName").value.trim(),phone=$("cPhone").value.trim();
+ if(name.length<2||phone.replace(/\D/g,"").length<9){say2("cartMsg",tr("Scrie numele și un număr de telefon valid.","Please enter your name and a valid phone number."),"err");return}
+ $("cartSend").disabled=true;say2("cartMsg",tr("Se rezervă…","Reserving…"));
+ try{const r=await api("/api/shop/order",{items:ls.map(x=>({id:x.p.id,qty:x.q})),name,phone,note:$("cNote").value.trim(),lang:L});
+  const saved=lsJ("bcg_orders",[]);saved.unshift({id:r.id,k:r.k});lsS("bcg_orders",saved.slice(0,20));
+  if(!acct)lsS("bcg_me",{name,phone});
+  cart={};lsS("bcg_cart",cart);$("cNote").value="";orders.unshift(r);
+  $("cartCode").textContent="#"+r.code;
+  $("cartDoneTxt").textContent=tr(`Mersi, ${name.split(/\s+/)[0]}! Gașcu îți pregătește produsele (${r.total} lei). Le ridici de la frizerie, în timpul programului, și plătești atunci. Spune codul de mai jos când vii.`,`Thanks, ${name.split(/\s+/)[0]}! Gașcu is getting your products ready (${r.total} lei). Pick them up at the barbershop during opening hours and pay then. Mention the code below when you come.`);
+  $("cartForm").hidden=true;$("cartDone").hidden=false;$("cartModal").querySelector(".asheet").scrollTop=0;renderOrders();loadShop()}
+ catch(err){say2("cartMsg",err.message,"err");$("cartSend").disabled=false;loadShop()}};
+const OST={new:["⏳","Se pregătește","Being prepared","var(--gold)"],ready:["✅","Te așteaptă la frizerie","Ready for pickup","#7ff0a8"],done:["✔️","Ridicată","Picked up","var(--mut)"],cancelled:["✖","Anulată","Cancelled","var(--mut)"]};
+function renderOrders(){const recent=o=>o.status==="new"||o.status==="ready"||Date.now()-new Date(o.updated||o.created).getTime()<3*864e5;
+ const show=orders.filter(recent);$("ordBox").hidden=!show.length;shopVisible();
+ $("ordList").innerHTML=show.map(o=>{const s=OST[o.status]||OST.new,it=o.items.map(x=>`${x.qty}× ${esc(L==="en"&&x.nameEn?x.nameEn:x.name)}`).join(", ");
+  return `<li><span>${tr("Comanda","Order")} #${esc(o.code)} · ${o.total} lei<small>${it}</small><small class="ost" style="color:${s[3]}">${s[0]} ${tr(s[1],s[2])}</small></span>${o.status==="new"||o.status==="ready"?`<button class="btn ghost small" type="button" data-ocancel="${esc(o.id)}">${tr("Anulează","Cancel")}</button>`:""}</li>`}).join("")}
+$("ordList").onclick=async e=>{const b=e.target.closest("[data-ocancel]");if(!b)return;
+ if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=tr("Sigur?","Sure?");setTimeout(()=>{b.dataset.sure="";b.textContent=tr("Anulează","Cancel")},4000);return}
+ const s=lsJ("bcg_orders",[]).find(x=>x.id===b.dataset.ocancel);if(!s)return;b.disabled=true;
+ try{const r=await api("/api/shop/cancel",{id:s.id,k:s.k});orders=orders.map(o=>o.id===r.id?r:o);renderOrders();say2("ordMsg",tr("Comanda a fost anulată.","Your order was cancelled."),"ok");loadShop()}catch(err){b.disabled=false;say2("ordMsg",err.message,"err")}};
+async function loadShop(){try{const r=await api("/api/shop");prods=r.products||[];fixCart();renderShop()}catch(e){}}
+async function loadOrders(){const s=lsJ("bcg_orders",[]);if(!Array.isArray(s)||!s.length){orders=[];renderOrders();return}
+ try{const r=await api("/api/shop/mine",{items:s});orders=r.orders;lsS("bcg_orders",s.filter(x=>orders.some(o=>o.id===x.id&&(o.status==="new"||o.status==="ready"||Date.now()-new Date(o.updated||o.created).getTime()<30*864e5))));renderOrders()}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadShop();if(openOrders().length)loadOrders()}});
+
 async function refresh(){try{const r=await api("/api/busy");st.busy=r.busy;st.now=r.now;$("liveState").textContent=tr("Actualizat în timp real","Live availability");all()}catch(e){$("liveState").textContent=tr("Nu mă pot conecta. Reîncearcă sau sună-mă.","Can't connect. Try again or call me.")}}
 
 if(L)applyStatic();else{L="ro";applyStatic();$("langPick").hidden=false}
@@ -636,6 +784,7 @@ if(L)applyStatic();else{L="ro";applyStatic();$("langPick").hidden=false}
  renderContact();await refresh();
  const saved=store.get();if(saved.length){try{const r=await api("/api/mine",{items:saved});mine=r.map(x=>({...x,code:(saved.find(s=>s.id===x.id)||{}).code}));store.set(mine.filter(x=>x.status==="ok").map(({id,code})=>({id,code})));renderMine()}catch(e){}}
  await loadAccount();if(location.hash==="#cont")openAcct();loadRoata();
+ await Promise.all([loadShop(),loadOrders()]);if(location.hash==="#produse"&&!$("produse").hidden)$("produse").scrollIntoView();
  setInterval(()=>{if(!document.hidden)refresh()},20000);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 })();

@@ -126,6 +126,24 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-col
 .vi .who{font-weight:700;font-size:17px}.vi .vst{font-size:13px;font-weight:700}
 .vi .meta{color:var(--mut);font-size:14px}.vi .meta b{color:var(--ink)}.vi .meta a{color:var(--pink2);font-weight:600}
 @media(max-width:640px){.vi{grid-template-columns:1fr}.vi .acts{justify-content:flex-start}}
+.pi{display:grid;grid-template-columns:64px 1fr auto;gap:6px 14px;align-items:center;background:var(--card);border-radius:16px;padding:10px 14px 10px 10px;border-left:4px solid var(--pink)}
+.pi.off{opacity:.55;border-left-color:var(--line)}
+.pi.zero{border-left-color:#ff5d6c}
+.pth{width:64px;height:64px;border-radius:12px;overflow:hidden;background:#fff;display:grid;place-items:center;font-size:30px}
+.pth.none{background:var(--bg2)}
+.pth img{width:100%;height:100%;object-fit:contain}
+.pi .who{font-weight:700;font-size:16px}
+.pi .meta{color:var(--mut);font-size:14px}
+.pi .meta b{color:var(--ink)}
+.pstk{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;margin-left:4px;vertical-align:middle}
+.pstk button{width:30px;height:30px;border:0;background:transparent;color:var(--ink);font:700 17px "Work Sans";cursor:pointer;border-radius:50%}
+.pstk b{min-width:18px;text-align:center}
+@media(max-width:640px){.pi{grid-template-columns:64px 1fr}.pi .acts{grid-column:1/-1;justify-content:flex-start}}
+.pphoto{display:flex;gap:14px;align-items:center;margin-bottom:4px}
+.pprev{flex:0 0 110px;height:110px;border-radius:16px;overflow:hidden;background:#fff;display:grid;place-items:center;font-size:44px}
+.pprev.none{background:var(--card)}
+.pprev img{width:100%;height:100%;object-fit:contain}
+.oit{margin:6px 0 2px;padding:0;list-style:none;color:var(--ink);font-size:15px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gold);color:#12060c;font-weight:700;padding:14px 20px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:10;max-width:calc(100% - 32px)}
 .login{max-width:380px;margin:12vh auto 0}
 ol li{margin-bottom:8px}
@@ -173,6 +191,7 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
   <button data-tab="agenda" aria-pressed="true">Agenda</button>
   <button data-tab="clients" aria-pressed="false">Clienți</button>
   <button data-tab="vouchers" aria-pressed="false">🎁 Vouchere <span class="vbadge" id="vBadge" hidden></span></button>
+  <button data-tab="produse" aria-pressed="false">🧴 Produse <span class="vbadge" id="pBadge" hidden></span></button>
   <button data-tab="cards" aria-pressed="false">Carduri fidelitate</button>
   <button data-tab="add" aria-pressed="false">Adaugă programare</button>
   <button data-tab="block" aria-pressed="false">Blochează ore</button>
@@ -215,6 +234,16 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
   </div>
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><input id="vQ" placeholder="Caută după cod, nume sau telefon" style="flex:1 1 240px" autocomplete="off"><span class="note" id="vCount"></span></div>
   <ul class="list" id="vList"></ul>
+ </section>
+
+ <section data-view="produse" hidden>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Comenzi de pe site</h2>
+   <div class="lseg" id="oFilter"><button type="button" data-of="open" aria-pressed="true">De pregătit</button><button type="button" data-of="all" aria-pressed="false">Toate</button></div></div>
+  <ul class="list" id="oList"></ul>
+  <p class="note" style="margin:10px 0 28px">Clientul rezervă de pe site și plătește la tine când ridică. Când comanda e gata, apasă <b>✅ E gata</b> și trimite-i mesaj pe WhatsApp.</p>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Produse</h2><button class="btn" type="button" id="pAdd">+ Produs nou</button></div>
+  <ul class="list" id="pList"></ul>
+  <p class="note" style="margin-top:12px">Stocul de aici e cât mai poate rezerva lumea de pe site: scade singur când cineva rezervă și revine dacă se anulează comanda. Dacă vinzi ceva direct la frizerie, scade-l cu <b>−</b>. Când ajunge la 0, pe site apare „Stoc epuizat”.</p>
  </section>
 
  <section data-view="clients" hidden>
@@ -410,6 +439,29 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
   <div id="bkDone" hidden style="margin-top:6px"><a class="btn small wa" id="bkWa" target="_blank" rel="noopener">Trimite confirmare pe WhatsApp</a></div>
  </div>
 </div>
+<div class="modal" id="pModal" hidden>
+ <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <button class="x" id="pClose" aria-label="Închide">✕</button>
+  <h2 id="pTitle" style="margin:0 0 14px">Produs nou</h2>
+  <form id="pForm" novalidate>
+   <div class="pphoto"><div class="pprev none" id="pPrev">🧴</div>
+    <div style="display:grid;gap:8px;justify-items:start"><label class="btn ghost small" for="pFile" style="margin:0">📷 Pune poza</label><input id="pFile" type="file" accept="image/*" hidden>
+     <button type="button" class="btn danger small" id="pNoImg" hidden>Scoate poza</button><span class="note">Fă o poză sau alege una din galerie.</span></div></div>
+   <div class="row">
+    <div><label for="pBrand">Marca</label><input id="pBrand" maxlength="40" placeholder="ex. Agiva"></div>
+    <div><label for="pPrice">Preț (lei)</label><input id="pPrice" type="number" min="1" max="5000" inputmode="numeric"></div>
+    <div><label for="pStock">Bucăți în stoc</label><input id="pStock" type="number" min="0" max="9999" inputmode="numeric" placeholder="gol = nu număr"></div>
+   </div>
+   <label for="pName">Nume</label><input id="pName" maxlength="60" placeholder="ex. Pudră de păr Strong">
+   <label for="pDescr">Descriere scurtă (opțional)</label><input id="pDescr" maxlength="220">
+   <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">În engleză (opțional)</summary>
+    <label for="pNameEn">Nume în engleză</label><input id="pNameEn" maxlength="60"><label for="pDescrEn">Descriere în engleză</label><input id="pDescrEn" maxlength="220"></details>
+   <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="pActive" style="width:auto" checked> Se vede pe site</label>
+   <button class="btn big" style="margin-top:12px" id="pSave">Salvează</button>
+   <div class="msg" id="pMsg" role="status"></div>
+  </form>
+ </div>
+</div>
 <div class="modal" id="cardModal" hidden>
  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cmName">
   <button class="x" id="cmClose" aria-label="Închide">✕</button>
@@ -469,7 +521,7 @@ $("logout").onclick=()=>{try{localStorage.removeItem("bcg_pw")}catch(e){}pw="";l
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;
  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
  document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab);
- if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="settings"){renderSpecial();renderWheelCfg();renderVcCfg()}if(b.dataset.tab==="vouchers")loadVouchers();if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="clients")loadClients();if(b.dataset.tab==="settings")renderCfg()};
+ if(b.dataset.tab==="telegram"){loadTg();refreshPush()}if(b.dataset.tab==="settings"){renderSpecial();renderWheelCfg();renderVcCfg()}if(b.dataset.tab==="vouchers")loadVouchers();if(b.dataset.tab==="produse"){loadOrders();loadProducts()}if(b.dataset.tab==="cards")loadCards();if(b.dataset.tab==="clients")loadClients();if(b.dataset.tab==="settings")renderCfg()};
 
 // ---------- agenda ----------
 const roDay=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -773,11 +825,71 @@ $("spForm").onsubmit=async e=>{e.preventDefault();
  if(list.some(x=>!x.from)){say("spMsg","Alege data de început la fiecare perioadă.","err");return}
  try{const r=await api("special",{list});st.special=r.list;renderSpecial();renderAgenda();say("spMsg","Salvat. Clienții văd deja noul program pe site.","ok")}catch(err){say("spMsg",err.message,"err")}};
 
+// ---------- magazin: produse și comenzi ----------
+let prods=[],oFilter="open",oCache={},pEdit=null,pImg;
+const oLabel={new:["⏳ De pregătit","pend"],ready:["✅ Gata, așteaptă clientul","act"],done:["✔️ Ridicată și plătită","done"],cancelled:["✖ Anulată","done"]};
+const fmtTs=iso=>{const d=new Date(iso);return new Intl.DateTimeFormat("ro-RO",{timeZone:"Europe/Bucharest",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(d)};
+function oWa(o){const num=intlPhone(o.phone);if(num.replace(/\D/g,"").length<9)return "";const first=firstName(o.name);const addr=st.cfg&&st.cfg.address?` (${st.cfg.address})`:"";
+ const t=o.status==="ready"
+  ?(o.lang==="en"?`Hi, ${first}! Your order #${o.code} is ready 🛍️ Pick it up at the barbershop${addr} whenever you like during opening hours. Total: ${o.total} lei, you pay on pickup. 💈`:`Salut, ${first}! Comanda ta #${o.code} e gata 🛍️ Te așteaptă la frizerie${addr}, treci când vrei în timpul programului. Total: ${o.total} lei, plătești la ridicare. 💈`)
+  :(o.lang==="en"?`Hi, ${first}! I got your order #${o.code} (${o.total} lei). I'll let you know as soon as it's ready. 💈`:`Salut, ${first}! Am primit comanda ta #${o.code} (${o.total} lei). Te anunț imediat ce e gata. 💈`);
+ return `https://wa.me/${num}?text=${encodeURIComponent(t)}`}
+function setPBadge(n){$("pBadge").hidden=!n;$("pBadge").textContent=n}
+async function loadOrders(){try{const r=await api("orders"+(oFilter==="all"?"?all=1":""));setPBadge(r.fresh);oCache=Object.fromEntries(r.orders.map(o=>[o.id,o]));
+ $("oList").innerHTML=r.orders.length?r.orders.map(o=>{const [lbl,cls]=oLabel[o.status]||[o.status,"done"],wa=oWa(o),open=o.status==="new"||o.status==="ready";
+  return `<li class="vi ${cls}" id="o-${esc(o.id)}"><span><span class="who">#${esc(o.code)} · ${esc(o.name)}</span> <span class="vst">${lbl}</span><br><span class="meta"><a href="tel:${esc(String(o.phone).replace(/[^\d+]/g,""))}">${esc(o.phone)}</a> · ${esc(fmtTs(o.created))}${o.lang==="en"?" · 🇬🇧":""}</span>
+   <ul class="oit">${o.items.map(x=>`<li>${x.qty}× ${x.brand?esc(x.brand)+" ":""}${esc(x.name)} <span class="note">(${x.price*x.qty} lei)</span></li>`).join("")}</ul>
+   <span class="meta">Total <b>${o.total} lei</b>${open?" · plătește la ridicare":""}${o.note?`<br>„${esc(o.note)}”`:""}</span></span>
+   <span class="acts">${o.status==="new"?`<button class="btn small gold" data-ost="ready" data-oid="${esc(o.id)}">✅ E gata</button>`:""}${o.status==="ready"?`<button class="btn small" data-ost="done" data-oid="${esc(o.id)}">✔️ Ridicată și plătită</button>`:""}${wa&&open?`<a class="btn small wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:""}${o.status==="done"?`<button class="btn ghost small" data-ost="ready" data-oid="${esc(o.id)}">↺ Nu a ridicat-o</button>`:""}${open?`<button class="btn danger small" data-ost="cancelled" data-oid="${esc(o.id)}">Anulează</button>`:""}</span></li>`}).join("")
+  :`<li class="empty">${oFilter==="all"?"Nicio comandă încă.":"Nicio comandă de pregătit."}</li>`}catch(e){}}
+$("oFilter").onclick=e=>{const b=e.target.closest("[data-of]");if(!b)return;oFilter=b.dataset.of;$("oFilter").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));loadOrders()};
+$("oList").onclick=async e=>{const b=e.target.closest("[data-ost]");if(!b)return;const to=b.dataset.ost,o=oCache[b.dataset.oid];if(!o)return;
+ if(to==="cancelled"&&b.dataset.sure!=="1"){b.dataset.sure="1";const t=b.textContent;b.textContent="Sigur? Apasă iar";setTimeout(()=>{b.dataset.sure="";b.textContent=t},4000);return}
+ b.disabled=true;try{const r=await api("orders/status",{id:o.id,status:to});await loadOrders();loadProducts();
+  alertMsg(to==="ready"?`Comanda #${r.code} e gata ✓ Apasă WhatsApp ca să-l anunți pe ${firstName(r.name)}.`:to==="done"?`Comanda #${r.code} ridicată ✓ ${r.total} lei`:to==="cancelled"?`Comanda #${r.code} anulată. Produsele s-au pus înapoi în stoc.`:"Salvat.")}
+ catch(err){b.disabled=false;alertMsg(err.message)}};
+function pThumb(p){return p.img?`<span class="pth"><img src="${esc(p.img)}" alt="" loading="lazy"></span>`:`<span class="pth none">🧴</span>`}
+async function loadProducts(){try{const r=await api("products");prods=r.products;
+ $("pList").innerHTML=prods.length?prods.map((p,i)=>`<li class="pi ${p.active?"":"off"} ${p.stock===0?"zero":""}">${pThumb(p)}<span><span class="who">${p.brand?esc(p.brand)+" · ":""}${esc(p.name)}</span><br><span class="meta"><b>${p.price} lei</b> · stoc: ${p.stock===null?"nu număr":`<span class="pstk"><button type="button" data-pst="-1" data-pid="${esc(p.id)}" aria-label="Scade stocul">−</button><b>${p.stock}</b><button type="button" data-pst="1" data-pid="${esc(p.id)}" aria-label="Crește stocul">+</button></span>`}${p.stock===0?' <b style="color:#ff8f99">epuizat</b>':""}${p.active?"":" · <b>ascuns de pe site</b>"}</span></span>
+  <span class="acts"><button class="btn ghost small" data-pmv="-1" data-pid="${esc(p.id)}" ${i===0?"disabled":""} aria-label="Mută mai sus">↑</button><button class="btn ghost small" data-pmv="1" data-pid="${esc(p.id)}" ${i===prods.length-1?"disabled":""} aria-label="Mută mai jos">↓</button><button class="btn small" data-pedit="${esc(p.id)}">Modifică</button></span></li>`).join("")
+  :`<li class="empty">Niciun produs încă. Apasă „+ Produs nou”. Secțiunea Produse apare pe site după primul produs.</li>`}catch(e){}}
+function pPayload(p,extra){return {id:p.id,name:p.name,nameEn:p.nameEn,brand:p.brand,descr:p.descr,descrEn:p.descrEn,price:p.price,stock:p.stock===null?"":p.stock,active:p.active,...extra}}
+$("pList").onclick=async e=>{const b=e.target.closest("[data-pst],[data-pmv],[data-pedit]");if(!b)return;const p=prods.find(x=>x.id===b.dataset.pid||x.id===b.dataset.pedit);if(!p)return;
+ if(b.dataset.pedit){openProduct(p);return}
+ if(b.dataset.pst){const n=Math.max(0,p.stock+Number(b.dataset.pst));if(n===p.stock)return;b.disabled=true;try{await api("products/save",pPayload(p,{stock:n}))}catch(err){alertMsg(err.message)}loadProducts();return}
+ const i=prods.indexOf(p),j=i+Number(b.dataset.pmv);if(j<0||j>=prods.length)return;const ids=prods.map(x=>x.id);[ids[i],ids[j]]=[ids[j],ids[i]];
+ try{await api("products/order",{ids});loadProducts()}catch(err){alertMsg(err.message)}};
+function setPrev(src){const pv=$("pPrev");pv.classList.toggle("none",!src);pv.innerHTML=src?`<img src="${esc(src)}" alt="">`:"🧴";$("pNoImg").hidden=!src}
+function openProduct(p){pEdit=p||null;pImg=undefined;const x=p||{};$("pTitle").textContent=p?"Modifică produsul":"Produs nou";
+ $("pBrand").value=x.brand||"";$("pName").value=x.name||"";$("pPrice").value=x.price||"";$("pStock").value=p?(x.stock===null?"":x.stock):1;$("pDescr").value=x.descr||"";$("pNameEn").value=x.nameEn||"";$("pDescrEn").value=x.descrEn||"";$("pActive").checked=p?!!x.active:true;
+ setPrev(x.img||"");$("pFile").value="";say("pMsg","");$("pSave").disabled=false;
+ if(p&&!$("pDel")){$("pSave").insertAdjacentHTML("afterend",'<button type="button" class="btn danger small" id="pDel" style="margin-top:12px;width:100%">Șterge produsul</button>')}
+ if($("pDel")){$("pDel").hidden=!p;$("pDel").dataset.sure=""}
+ $("pModal").hidden=false}
+const closeProduct=()=>{$("pModal").hidden=true};
+$("pAdd").onclick=()=>openProduct(null);$("pClose").onclick=closeProduct;$("pModal").onclick=e=>{if(e.target===$("pModal"))closeProduct()};
+async function shrink(file){const url=URL.createObjectURL(file);try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+ const M=900,k=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
+ const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+ let q=.85,d=c.toDataURL("image/jpeg",q);while(d.length>1300000&&q>.4){q-=.15;d=c.toDataURL("image/jpeg",q)}return d}finally{URL.revokeObjectURL(url)}}
+$("pFile").onchange=async()=>{const f=$("pFile").files[0];if(!f)return;say("pMsg","Pregătesc poza…");try{pImg=await shrink(f);setPrev(pImg);say("pMsg","")}catch(e){say("pMsg","Poza nu a putut fi citită. Încearcă alta.","err")}};
+$("pNoImg").onclick=()=>{pImg=null;setPrev("");$("pFile").value=""};
+$("pForm").onsubmit=async e=>{e.preventDefault();$("pSave").disabled=true;say("pMsg","Se salvează…");
+ const d={id:pEdit?pEdit.id:"",brand:$("pBrand").value,name:$("pName").value,price:Number($("pPrice").value),stock:$("pStock").value,descr:$("pDescr").value,nameEn:$("pNameEn").value,descrEn:$("pDescrEn").value,active:$("pActive").checked};
+ if(pImg!==undefined)d.img=pImg;
+ try{await api("products/save",d);closeProduct();await loadProducts();alertMsg(pEdit?"Produs salvat ✓ Se vede deja pe site.":"Produs adăugat ✓")}catch(err){say("pMsg",err.message,"err");$("pSave").disabled=false}};
+$("pForm").addEventListener("click",async e=>{const b=e.target.closest("#pDel");if(!b||!pEdit)return;
+ if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sigur? Apasă iar ca să-l ștergi";setTimeout(()=>{b.dataset.sure="";b.textContent="Șterge produsul"},4000);return}
+ try{await api("products/delete",{id:pEdit.id});closeProduct();await loadProducts();alertMsg("Produs șters.")}catch(err){alertMsg(err.message)}});
+const pollOrders=()=>api("orders").then(r=>{setPBadge(r.fresh);if(!$("oList").closest("[data-view]").hidden&&oFilter==="open"&&r.orders.length!==Object.keys(oCache).length)loadOrders()}).catch(()=>{});
+
 async function start(){$("loginView").hidden=true;$("app").hidden=false;refreshPush();
  st.cfg=await api("config");try{st.special=(await api("special")).list}catch(e){st.special=[]}if(!$("spRows").closest("[data-view]").hidden)renderSpecial();fillSvc();await load(true);
  $("aDay").value=st.now.day;$("bDay").value=st.now.day;
  setInterval(()=>{if(!document.hidden)load().catch(()=>{})},20000);stampFromUrl();voucherFromUrl();fillVn();
- api("vouchers").then(r=>{const n=r.vouchers.filter(v=>v.status==="pending").length;$("vBadge").hidden=!n;$("vBadge").textContent=n}).catch(()=>{})}
+ api("vouchers").then(r=>{const n=r.vouchers.filter(v=>v.status==="pending").length;$("vBadge").hidden=!n;$("vBadge").textContent=n}).catch(()=>{});
+ pollOrders();setInterval(()=>{if(!document.hidden)pollOrders()},30000);
+ const tab=new URLSearchParams(location.search).get("tab");if(tab==="produse"){history.replaceState(null,"","/admin");document.querySelector('[data-tab="produse"]').click()}}
 $("setupForm").onsubmit=async e=>{e.preventDefault();if($("sPw").value!==$("sPw2").value){say("setupMsg","Parolele nu sunt la fel.","err");return}
  try{const r=await fetch("/api/setup",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:$("sCode").value,password:$("sPw").value})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Eroare.");
   pw=$("sPw").value;try{localStorage.setItem("bcg_pw",pw)}catch(e){}$("setupView").hidden=true;start()}catch(err){say("setupMsg",err.message,"err")}};
