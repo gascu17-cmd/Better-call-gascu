@@ -45,23 +45,23 @@ const SCHEMA = [
 
 // produsele de la început (pozele sunt în public/produse/)
 const SHOP_SEED = [
-  { id: "agiva-dust-strong", brand: "Agiva", name: "Pudră de păr Strong", nameEn: "Hair powder Strong", price: 35, stock: 2,
+  { id: "agiva-dust-strong", brand: "Agiva", name: "Pudră de păr Strong", nameEn: "Hair powder Strong", price: 45, stock: 2,
     descr: "Styling Dust, fixare puternică (2). Volum și aspect mat, fără luciu.", descrEn: "Styling Dust, strong hold (2). Volume and a matte finish, zero shine." },
-  { id: "agiva-dust-flexible", brand: "Agiva", name: "Pudră de păr Flexible", nameEn: "Hair powder Flexible", price: 35, stock: 1,
+  { id: "agiva-dust-flexible", brand: "Agiva", name: "Pudră de păr Flexible", nameEn: "Hair powder Flexible", price: 45, stock: 1,
     descr: "Styling Dust, fixare flexibilă (1). Volum și aspect mat, fără luciu.", descrEn: "Styling Dust, flexible hold (1). Volume and a matte finish, zero shine." },
-  { id: "bandido-sea-salt", brand: "Bandido", name: "Spray cu sare de mare", nameEn: "Sea salt spray", price: 45, stock: 2,
+  { id: "bandido-sea-salt", brand: "Bandido", name: "Spray cu sare de mare", nameEn: "Sea salt spray", price: 50, stock: 2,
     descr: "Sea Salt Spray. Textură și volum, look de plajă.", descrEn: "Sea Salt Spray. Texture and volume for a beach look." },
-  { id: "nishman-sea-salt-01", brand: "Nishman", name: "Sea Salt Spray 01", nameEn: "Sea Salt Spray 01", price: 45, stock: 2,
+  { id: "nishman-sea-salt-01", brand: "Nishman", name: "Sea Salt Spray 01", nameEn: "Sea Salt Spray 01", price: 50, stock: 2,
     descr: "Spray texturizant cu sare de mare, keratină și aloe vera. 200 ml.", descrEn: "Texturizing sea salt spray with keratin and aloe vera. 200 ml." },
-  { id: "nishman-sea-salt-02", brand: "Nishman", name: "Sea Salt Spray 02", nameEn: "Sea Salt Spray 02", price: 45, stock: 2,
+  { id: "nishman-sea-salt-02", brand: "Nishman", name: "Sea Salt Spray 02", nameEn: "Sea Salt Spray 02", price: 50, stock: 2,
     descr: "Spray texturizant cu sare de mare, alge și aloe vera. Volum, pentru orice tip de păr. 200 ml.", descrEn: "Texturizing sea salt spray with kelp and aloe vera. Volume, for all hair types. 200 ml." },
-  { id: "bandido-rome", brand: "Bandido", name: "After shave Rome", nameEn: "After shave Rome", price: 40, stock: 1,
+  { id: "bandido-rome", brand: "Bandido", name: "After shave Rome", nameEn: "After shave Rome", price: 47, stock: 1,
     descr: "Colonie after shave nr. 10 · 150 ml", descrEn: "After shave cologne no. 10 · 150 ml" },
-  { id: "bandido-paris", brand: "Bandido", name: "After shave Paris", nameEn: "After shave Paris", price: 40, stock: 1,
+  { id: "bandido-paris", brand: "Bandido", name: "After shave Paris", nameEn: "After shave Paris", price: 47, stock: 1,
     descr: "Colonie after shave nr. 11 · 150 ml", descrEn: "After shave cologne no. 11 · 150 ml" },
-  { id: "bandido-babylon", brand: "Bandido", name: "After shave Babylon", nameEn: "After shave Babylon", price: 40, stock: 1,
+  { id: "bandido-babylon", brand: "Bandido", name: "After shave Babylon", nameEn: "After shave Babylon", price: 47, stock: 1, pic: null,
     descr: "Colonie after shave nr. 8 · 150 ml", descrEn: "After shave cologne no. 8 · 150 ml" },
-  { id: "bandido-moscow", brand: "Bandido", name: "After shave Moscow", nameEn: "After shave Moscow", price: 60, stock: 1,
+  { id: "bandido-moscow", brand: "Bandido", name: "After shave Moscow", nameEn: "After shave Moscow", price: 47, stock: 1,
     descr: "Colonie after shave nr. 6 · 350 ml", descrEn: "After shave cologne no. 6 · 350 ml" },
 ];
 
@@ -84,8 +84,16 @@ async function ensureSchema(db) {
   if (!(await getSetting(db, "shop_seed_1", null))) {
     const now = new Date().toISOString();
     await db.batch(SHOP_SEED.map((x, i) => db.prepare("INSERT OR IGNORE INTO products (id, name, name_en, brand, descr, descr_en, price, stock, pic, active, sort, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)")
-      .bind(x.id, x.name, x.nameEn, x.brand, x.descr, x.descrEn, x.price, x.stock, `/produse/${x.id}.jpg`, i + 1, now, now)));
+      .bind(x.id, x.name, x.nameEn, x.brand, x.descr, x.descrEn, x.price, x.stock, x.pic === undefined ? `/produse/${x.id}.jpg` : x.pic, i + 1, now, now)));
     await setSetting(db, "shop_seed_1", true);
+  }
+  // prețurile stabilite de Gașcu (o singură dată; după asta le schimbă el din agendă)
+  if (!(await getSetting(db, "shop_prices_1", null))) {
+    await db.batch([
+      ...SHOP_SEED.map((x) => db.prepare("UPDATE products SET price = ? WHERE id = ?").bind(x.price, x.id)),
+      db.prepare("UPDATE products SET pic = NULL WHERE id = 'bandido-babylon' AND pic = '/produse/bandido-babylon.jpg'"),
+    ]);
+    await setSetting(db, "shop_prices_1", true);
   }
   schemaReady = true;
 }
