@@ -241,7 +241,8 @@ code{background:var(--card);padding:2px 6px;border-radius:6px}
    <div class="lseg" id="oFilter"><button type="button" data-of="open" aria-pressed="true">De pregătit</button><button type="button" data-of="all" aria-pressed="false">Toate</button></div></div>
   <ul class="list" id="oList"></ul>
   <p class="note" style="margin:10px 0 28px">Clientul rezervă de pe site și plătește la tine când ridică. Când comanda e gata, apasă <b>✅ E gata</b> și trimite-i mesaj pe WhatsApp.</p>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Produse</h2><button class="btn" type="button" id="pAdd">+ Produs nou</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0">Produse</h2><button class="btn" type="button" id="pAdd">+ Produs nou</button></div>
+  <p class="note" style="margin:0 0 12px"><b>+ Produs nou</b> ca să adaugi unul. <b>🙈 Ascunde</b> îl scoate de pe site, dar îl păstrează aici (bun când nu-l ai acum). <b>Șterge</b> îl scoate de tot.</p>
   <ul class="list" id="pList"></ul>
   <p class="note" style="margin-top:12px">Stocul de aici e cât mai poate rezerva lumea de pe site: scade singur când cineva rezervă și revine dacă se anulează comanda. Dacă vinzi ceva direct la frizerie, scade-l cu <b>−</b>. Când ajunge la 0, pe site apare „Stoc epuizat”.</p>
  </section>
@@ -851,11 +852,14 @@ $("oList").onclick=async e=>{const b=e.target.closest("[data-ost]");if(!b)return
 function pThumb(p){return p.img?`<span class="pth"><img src="${esc(p.img)}" alt="" loading="lazy"></span>`:`<span class="pth none">🧴</span>`}
 async function loadProducts(){try{const r=await api("products");prods=r.products;
  $("pList").innerHTML=prods.length?prods.map((p,i)=>`<li class="pi ${p.active?"":"off"} ${p.stock===0?"zero":""}">${pThumb(p)}<span><span class="who">${p.brand?esc(p.brand)+" · ":""}${esc(p.name)}</span><br><span class="meta"><b>${p.price} lei</b> · stoc: ${p.stock===null?"nu număr":`<span class="pstk"><button type="button" data-pst="-1" data-pid="${esc(p.id)}" aria-label="Scade stocul">−</button><b>${p.stock}</b><button type="button" data-pst="1" data-pid="${esc(p.id)}" aria-label="Crește stocul">+</button></span>`}${p.stock===0?' <b style="color:#ff8f99">epuizat</b>':""}${p.active?"":" · <b>ascuns de pe site</b>"}</span></span>
-  <span class="acts"><button class="btn ghost small" data-pmv="-1" data-pid="${esc(p.id)}" ${i===0?"disabled":""} aria-label="Mută mai sus">↑</button><button class="btn ghost small" data-pmv="1" data-pid="${esc(p.id)}" ${i===prods.length-1?"disabled":""} aria-label="Mută mai jos">↓</button><button class="btn small" data-pedit="${esc(p.id)}">Modifică</button></span></li>`).join("")
+  <span class="acts"><button class="btn ghost small" data-pmv="-1" data-pid="${esc(p.id)}" ${i===0?"disabled":""} aria-label="Mută mai sus">↑</button><button class="btn ghost small" data-pmv="1" data-pid="${esc(p.id)}" ${i===prods.length-1?"disabled":""} aria-label="Mută mai jos">↓</button><button class="btn small" data-pedit="${esc(p.id)}">Modifică</button><button class="btn ghost small" data-pvis="${esc(p.id)}">${p.active?"🙈 Ascunde":"👁 Arată pe site"}</button><button class="btn danger small" data-pdel="${esc(p.id)}">Șterge</button></span></li>`).join("")
   :`<li class="empty">Niciun produs încă. Apasă „+ Produs nou”. Secțiunea Produse apare pe site după primul produs.</li>`}catch(e){}}
 function pPayload(p,extra){return {id:p.id,name:p.name,nameEn:p.nameEn,brand:p.brand,descr:p.descr,descrEn:p.descrEn,price:p.price,stock:p.stock===null?"":p.stock,active:p.active,...extra}}
-$("pList").onclick=async e=>{const b=e.target.closest("[data-pst],[data-pmv],[data-pedit]");if(!b)return;const p=prods.find(x=>x.id===b.dataset.pid||x.id===b.dataset.pedit);if(!p)return;
+$("pList").onclick=async e=>{const b=e.target.closest("[data-pst],[data-pmv],[data-pedit],[data-pvis],[data-pdel]");if(!b)return;const id=b.dataset.pid||b.dataset.pedit||b.dataset.pvis||b.dataset.pdel,p=prods.find(x=>x.id===id);if(!p)return;
  if(b.dataset.pedit){openProduct(p);return}
+ if(b.dataset.pvis){b.disabled=true;try{await api("products/save",pPayload(p,{active:!p.active}));alertMsg(p.active?`„${p.name}” e ascuns de pe site. Îl poți arăta din nou oricând.`:`„${p.name}” se vede din nou pe site ✓`)}catch(err){alertMsg(err.message)}loadProducts();return}
+ if(b.dataset.pdel){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sigur? Apasă iar";setTimeout(()=>{b.dataset.sure="";b.textContent="Șterge"},4000);return}
+  b.disabled=true;try{await api("products/delete",{id:p.id});alertMsg(`„${p.name}” a fost șters.`)}catch(err){alertMsg(err.message)}loadProducts();return}
  if(b.dataset.pst){const n=Math.max(0,p.stock+Number(b.dataset.pst));if(n===p.stock)return;b.disabled=true;try{await api("products/save",pPayload(p,{stock:n}))}catch(err){alertMsg(err.message)}loadProducts();return}
  const i=prods.indexOf(p),j=i+Number(b.dataset.pmv);if(j<0||j>=prods.length)return;const ids=prods.map(x=>x.id);[ids[i],ids[j]]=[ids[j],ids[i]];
  try{await api("products/order",{ids});loadProducts()}catch(err){alertMsg(err.message)}};
